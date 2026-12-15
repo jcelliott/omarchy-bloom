@@ -84,7 +84,7 @@ for (const { n, breaks } of cases) {
 
 // ---- settings card placement (vertical): beside the Settings slot, never over the column, always on screen -----
 {
-  const GAP = 10, M = 12, ch = 252
+  const GAP = 10, M = 12, ch = 284
   let n = 0, same = 0, other = 0
   for (const w of [286, 300]) for (const { n: cnt, breaks } of cases) {
     for (const [px, py] of [[640, 400], [4, 4], [1276, 4], [4, 796], [1276, 796], [640, 2], [640, 798], [2, 400], [1278, 400], [100, 700], [1200, 100], [30, 400], [1250, 400]]) {
@@ -130,7 +130,7 @@ for (const { n, breaks } of cases) {
 // ---- reserved areas: column, chip rows and card stay inside the usable area (screen minus Omarchy's bar)
 {
   const insets = { 'left bar 48': [48, 0, 0, 0], 'left 36': [36, 0, 0, 0], 'top bar 30': [0, 30, 0, 0], 'left+top': [48, 30, 0, 0], 'right+bottom': [0, 0, 40, 28], 'all four': [36, 24, 36, 24] }
-  const M = 12, GAP = 10, ch = 252, cw = [286, 300]
+  const M = 12, GAP = 10, ch = 284, cw = [286, 300]
   let n = 0
   for (const [iname, [l, t, r, b]] of Object.entries(insets)) {
     const A = { x0: l, y0: t, x1: W - r, y1: H - b }
@@ -169,7 +169,7 @@ for (const { n, breaks } of cases) {
 {
   const sizes = [[1920, 1080], [1536, 864], [960, 540], [1280, 800], [2048, 1152], [1706.6667, 1066.6667], [1366, 768], [1707, 1067], [640, 360]]
   const insets = [[0, 0, 0, 0], [48, 0, 0, 0], [0, 30, 0, 0], [0, 0, 40, 28], [36, 24, 36, 24]]
-  const M = 12, GAP = 10, ch = 252, cw = 286
+  const M = 12, GAP = 10, ch = 284, cw = 286
   let n = 0
   for (const [w, h] of sizes) for (const [l, t, r, b] of insets) {
     const A = { x0: l, y0: t, x1: w - r, y1: h - b }

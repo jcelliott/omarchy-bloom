@@ -56,7 +56,7 @@ Rectangle {
         id: cardRows
         x: svc.th.cardPad; y: svc.th.cardPad
         spacing: svc.th.cardRowGap
-        // One card, two captioned sections: Look (Layout, Theme, Pinned) and Trigger (Gesture, Mouse, setup / duplicate warning).
+        // One card, two captioned sections: Look (Layout, Theme, Pinned, Gear) and Trigger (Gesture, Mouse, setup / duplicate warning).
         // The Hints option is IPC only (`hints on|off`). One row per setting. kind: head = section caption, seg = segmented control (same delegate for all), setup = full-width "add the include line"
         // text + Copy button (shown until bloom-triggers.lua is included), caption = one full-width hint line.
         // Gesture needs a touchpad. Gesture/Mouse rows show the current state even before the include (dimmed, locked).
@@ -66,6 +66,7 @@ Rectangle {
                     { key: "layout", kind: "seg", label: "Layout", opts: [{ name: "bloom", label: "Bloom" }, { name: "vertical", label: "Vertical" }] },
                     { key: "theme", kind: "seg", label: "Theme", opts: [{ name: "neutral", label: "Neutral" }, { name: "omarchy", label: "Omarchy" }] },
                     { key: "pinned", kind: "seg", label: "Pinned", opts: [{ name: "auto", label: "Auto" }, { name: "3", label: "3" }, { name: "5", label: "5" }, { name: "10", label: "10" }] },
+                    { key: "gear", kind: "seg", label: "Gear", opts: [{ name: "on", label: "Show" }, { name: "off", label: "Hide" }] },
                     { key: "trigger", kind: "head", label: "Trigger" }
                 ]
                 rows.unshift({ key: "look", kind: "head", label: "Look" })
@@ -79,6 +80,7 @@ Rectangle {
                 id: setRow
                 required property var modelData
                 readonly property string cur: modelData.key === "layout" ? svc.layoutMode : modelData.key === "theme" ? svc.themeMode : modelData.key === "pinned" ? String(svc.pinnedSetting)
+                    : modelData.key === "gear" ? (svc.settingsButton ? "on" : "off")
                     : modelData.key === "gesture" ? svc.gestureShown : modelData.key === "mouse" ? svc.mouseShown : ""
                 readonly property bool seg: modelData.kind === "seg"
                 readonly property real totalW: svc.th.segW * 2    // segments share 148 px inside the 152 px control (2 px inset each side)
@@ -146,7 +148,7 @@ Rectangle {
                                 onClicked: {
                                     const k = setRow.modelData.key, n = segItem.modelData.name
                                     if (segItem.locked) { svc.toast("Add the line to bindings.lua first"); return }
-                                    if (k === "layout") svc.setLayout(n); else if (k === "theme") svc.setTheme(n); else if (k === "pinned") svc.setPinned(n)
+                                    if (k === "layout") svc.setLayout(n); else if (k === "theme") svc.setTheme(n); else if (k === "pinned") svc.setPinned(n); else if (k === "gear") { svc.setSettingsButton(n === "on"); if (n === "off") svc.toast("Right-click the bar icon for Settings") }
                                     else if (k === "gesture") { const e = svc.setGesture(n); if (e) svc.toast(e.charAt(0).toUpperCase() + e.slice(1)) }
                                     else if (k === "mouse") { const e = svc.setMouse(n); if (e) svc.toast(e.charAt(0).toUpperCase() + e.slice(1)) }
                                 }

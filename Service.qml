@@ -114,6 +114,15 @@ Item {
         if (name !== themeMode) { themeMode = name; persistSettings() }
         return true
     }
+    // Settings button: true (default) = the gear is always an item | false = only when Bloom is opened with Settings (the bar icon's
+    // right-click); settings.json key "settingsButton". gearShown is latched at open, so the Settings card never loses its gear.
+    property bool settingsButton: true
+    property bool gearShown: true
+    function setSettingsButton(on) {
+        if (on !== true && on !== false) return false
+        if (on !== settingsButton) { settingsButton = on; persistSettings() }
+        return true
+    }
     property string lm: "bloom"
     readonly property bool vert: lm === "vertical"
     function validLayout(n) { return n === "bloom" || n === "vertical" }
@@ -260,7 +269,7 @@ Item {
     function persistSettings() { settingsTimer.restart() }
     Timer { id: settingsTimer; interval: th.settingsDebounceMs; onTriggered: root.writeSettings() }
     function writeSettings() {
-        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$3.tmp" && mv "$3.tmp" "$3"', "sh", settingsDir, JSON.stringify({ layout: layoutMode, theme: themeMode, hints: hintsOn, hintOpens: hintOpens, learned: learned, hintShows: hintShows, ipcTriggerSeen: ipcTriggerSeen, pinned: pinnedSetting, gesture: gestureSetting || null, mouse: mouseSetting || null, unsupportedNoticeFor: unsupportedNoticeFor }), settingsPath])
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$3.tmp" && mv "$3.tmp" "$3"', "sh", settingsDir, JSON.stringify({ layout: layoutMode, theme: themeMode, settingsButton: settingsButton, hints: hintsOn, hintOpens: hintOpens, learned: learned, hintShows: hintShows, ipcTriggerSeen: ipcTriggerSeen, pinned: pinnedSetting, gesture: gestureSetting || null, mouse: mouseSetting || null, unsupportedNoticeFor: unsupportedNoticeFor }), settingsPath])
     }
     FileView {
         id: settingsFile
@@ -281,6 +290,7 @@ Item {
                 const mv = TR.validMouse(o.mouse); root.mouseSetting = mv === null ? "" : mv
                 root.unsupportedNoticeFor = typeof o.unsupportedNoticeFor === "string" ? o.unsupportedNoticeFor : ""
                 if (typeof o.hints === "boolean") root.hintsOn = o.hints
+                if (typeof o.settingsButton === "boolean") root.settingsButton = o.settingsButton
                 if (Number.isInteger(o.hintOpens) && o.hintOpens >= 0) root.hintOpens = o.hintOpens
             } catch (e) { console.warn("Bloom: settings.json: " + e) }
             root.settingsReady = true; root.afterProbe()
@@ -455,7 +465,7 @@ Item {
     property var usedIds: []
     property var busyIds: []             // workspaces Hyprland reports with windows (any monitor)
     property var overrides: ({})         // optimistic moves: address -> {ws, until}
-    readonly property int count: frozen.length + 1
+    readonly property int count: frozen.length + (gearShown ? 1 : 0)
 
     property int hovered: -1
     property int revealed: -1
@@ -518,14 +528,14 @@ Item {
     property bool toastShown: false
 
     // ------------------------------------------------------------- geometry
-    // always a complete ring at a fixed orientation (workspace 1 at 12 o'clock, Settings last): it never rotates
+    // always a complete ring at a fixed orientation (workspace 1 at 12 o'clock, Settings last when shown): it never rotates
     readonly property var arc: G.fullArc()
     readonly property real ringK: G.ringScale(count, th)
     readonly property var lay: G.layout(count, arc, th, ringK)
-    // vertical layout: items = workspaces, then Settings. The full rail is centered at open.
+    // vertical layout: items = workspaces, then Settings when shown. The full rail is centered at open.
     property int anchorIdx: 0
-    readonly property int itemCount: frozen.length + 1
-    readonly property int settingsIndex: frozen.length
+    readonly property int itemCount: count
+    readonly property int settingsIndex: frozen.length       // one past the last item while the gear is hidden, so nothing matches it
     function blockOf(id) { return Math.floor((id - 1) / 10) }
     function wsLabel(id) { const s = (id - 1) % 10 + 1; return s === 10 ? "0" : String(s) }
     readonly property var colBreaks: {
@@ -903,6 +913,7 @@ Item {
         const s = screenName ? Quickshell.screens.find(x => x.name === screenName) : Quickshell.screens.find(x => cx >= x.x && cx < x.x + x.width && cy >= x.y && cy < x.y + x.height)
         if (!s) { console.warn("Bloom: cursor is not on a known screen"); pending = false; return }
         lm = layoutMode
+        gearShown = settingsButton || withSettings === true
         morphTimer.stop(); morphAnim.stop(); morphing = false; vK = vert ? 1 : 0
         targetScreen = s; monitorName = s.name; sw = s.width; sh = s.height
         const pl = G.pointerLocal(cx, cy, s, usable, th.hubR + 6)
@@ -1260,12 +1271,13 @@ Item {
         }
         function layout(name: string): string { return root.setLayout(name) ? root.layoutMode : "error: layout must be bloom or vertical" }
         function theme(name: string): string { return root.setTheme(name) ? root.themeMode : "error: theme must be neutral or omarchy" }
+        function settingsButton(state: string): string { return root.setSettingsButton(state === "on" ? true : state === "off" ? false : null) ? (root.settingsButton ? "on" : "off") : "error: settingsButton must be on or off" }
         function hints(state: string): string { return root.setHints(state === "on" ? true : state === "off" ? false : null) ? (root.hintsOn ? "on" : "off") : "error: hints must be on or off" }
         function pinned(value: string): string { return root.setPinned(value) ? String(root.pinnedSetting) : "error: pinned must be auto, 3, 5 or 10" }
         function gesture(name: string): string { const e = root.setGesture(name); return e ? "error: " + e : name }
         function mouse(name: string): string { const e = root.setMouse(name); return e ? "error: " + e : name }
         function reloadLook(): string { root.reloadLook(); return "ok" }
-        function status(): string { return JSON.stringify({pinned: root.pinnedSetting, pinnedCount: root.pinnedCount, pinnedSource: root.pinnedSource, barWorkspaces: root.barWsCount, support: root.supportState, supportReason: root.supportReason, unsupportedNoticeFor: root.unsupportedNoticeFor, version: root.bloomVersion, open: root.shown && root.active, shown: root.shown, pending: root.pending, layout: root.layoutMode, theme: root.themeMode, hints: root.hintsOn, hintOpens: root.hintOpens, learned: root.learned, hintShows: root.hintShows, gesture: root.gestureShown, mouse: root.mouseShown, gestureSaved: root.gestureSetting || null, mouseSaved: root.mouseSetting || null, triggersFile: root.triggersFile, triggerState: root.triggerState, triggerManual: root.triggerManual, triggerApplying: root.applying, ipcTriggerSeen: root.ipcTriggerSeen, triggerStatus: root.triggerStatus, touchpad: root.detectedTouchpad, triggerDetection: root.detectedBinds, reducedMotion: root.th.reduced, hypr: Object.assign({loaded: root.hyprRaw !== null}, HL.summary(root.look))}) }
+        function status(): string { return JSON.stringify({pinned: root.pinnedSetting, pinnedCount: root.pinnedCount, pinnedSource: root.pinnedSource, barWorkspaces: root.barWsCount, support: root.supportState, supportReason: root.supportReason, unsupportedNoticeFor: root.unsupportedNoticeFor, version: root.bloomVersion, open: root.shown && root.active, shown: root.shown, pending: root.pending, layout: root.layoutMode, theme: root.themeMode, settingsButton: root.settingsButton, hints: root.hintsOn, hintOpens: root.hintOpens, learned: root.learned, hintShows: root.hintShows, gesture: root.gestureShown, mouse: root.mouseShown, gestureSaved: root.gestureSetting || null, mouseSaved: root.mouseSetting || null, triggersFile: root.triggersFile, triggerState: root.triggerState, triggerManual: root.triggerManual, triggerApplying: root.applying, ipcTriggerSeen: root.ipcTriggerSeen, triggerStatus: root.triggerStatus, touchpad: root.detectedTouchpad, triggerDetection: root.detectedBinds, reducedMotion: root.th.reduced, hypr: Object.assign({loaded: root.hyprRaw !== null}, HL.summary(root.look))}) }
     }
     Process {
         id: cursorProc
