@@ -104,7 +104,7 @@ Item {
                 // smoked glass body
                 ShapePath {
                     strokeWidth: -1
-                    fillColor: Qt.rgba(svc.th.glass.r + svc.th.hoverLift * pet.hov - svc.th.emptyShade * pet.emp, svc.th.glass.g + svc.th.hoverLift * 1.1 * pet.hov - svc.th.emptyShade * pet.emp, svc.th.glass.b + svc.th.hoverLift * 1.3 * pet.hov - svc.th.emptyShade * pet.emp, svc.ga(pet.fillA))
+                    fillColor: Qt.rgba(svc.th.glass.r + svc.th.hoverLift * pet.hov - svc.th.emptyShade * pet.emp, svc.th.glass.g + svc.th.hoverLiftG * pet.hov - svc.th.emptyShade * pet.emp, svc.th.glass.b + svc.th.hoverLiftB * pet.hov - svc.th.emptyShade * pet.emp, svc.ga(pet.fillA))
                     PathSvg { path: pet.d }
                 }
                 // accent wash while a window is dragged over this petal

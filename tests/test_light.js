@@ -22,17 +22,24 @@ assert.deepEqual(L.mix(a, [1, 1, 1], 1), [1, 1, 1])
 
 // every real Omarchy theme: the colors.toml mode and the background-luminance fallback agree
 const dir = '/usr/share/omarchy/themes'
-let n = 0, lightN = 0, worstAccent = 99
-const REF = 0.60, WANT = 4.5, INK = hex('#1c2026'), GLASS = hex('#eceef1')
-const comp = (alpha, bg) => GLASS.map((c, i) => c * alpha + bg * (1 - alpha))   // light glass over a backdrop of channel value bg
+let n = 0, lightN = 0, worstAccent = 99, worstText = 99, worstGrey = 99
+const REF = 0.60, WANT = 4.5
+const comp = (glass, alpha, bg) => glass.map(c => c * alpha + bg * (1 - alpha))   // glass over a backdrop of channel value bg
+const themeQml = fs.readFileSync('Theme.qml', 'utf8'), qmlNum = re => +re.exec(themeQml)[1]
+const glassA = qmlNum(/glassOccupied: ([\d.]+)/), FILL = glassA + (1 - glassA) * qmlNum(/glassDensity: matchTheme \? ([\d.]+)/)   // the least dense fill: strong blur, active_opacity 1
 for (const t of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
   const f = `${dir}/${t}/colors.toml`
   if (!fs.existsSync(f)) continue
   const txt = fs.readFileSync(f, 'utf8'), mode = L.parseMode(txt), g = k => hex(new RegExp('^' + k + '\\s*=\\s*"([^"]+)"', 'm').exec(txt)[1])
-  const bg = g('background'), ac = g('accent')
+  const bg = g('background'), ac = g('accent'), fg = g('foreground')
   n++
   assert(mode, t + ' has a mode')
   assert.equal(L.isLight('', ...bg), mode === 'light', `${t}: luminance fallback agrees with mode`)
+  // the theme's own text on its own background as glass: readable over a black, a mid-grey and a white wallpaper
+  const onGlass = b => L.contrast(L.lum(...fg), L.lum(...comp(bg, FILL, b)))
+  worstText = Math.min(worstText, onGlass(0), onGlass(1)); worstGrey = Math.min(worstGrey, onGlass(0.5))
+  assert(onGlass(0) >= 3 && onGlass(1) >= 3, `${t}: text on glass over black ${onGlass(0).toFixed(2)}, white ${onGlass(1).toFixed(2)}`)
+  assert(onGlass(0.5) >= 4.5, `${t}: text on glass over mid-grey ${onGlass(0.5).toFixed(2)}`)
   if (mode !== 'light') continue
   lightN++
   // accent as the card derives it: hue kept, lightness lowered until 4.5:1 against the reference glass (or the 0.18 floor)
@@ -43,8 +50,6 @@ for (const t of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
   const rgb = L.accentOnLight(h, s, l, REF, WANT), cr = L.contrast(L.lum(...rgb), REF)
   assert(cr >= WANT - 0.05 || rgb.every(v => v < 0.35), `${t}: accent contrast ${cr.toFixed(2)}`)
   worstAccent = Math.min(worstAccent, cr)
-  // ink on the light glass over the darkest and brightest backdrops (alpha 0.76 = 0.66 raised for light glass)
-  for (const bgc of [0, 0.5, 1]) { const c = comp(0.76, bgc); assert(L.contrast(L.lum(...INK), L.lum(...c)) >= 7, `${t}: ink on glass over ${bgc}`) }
 }
 assert(n >= 10 && lightN >= 3, `themes seen ${n}, light ${lightN}`)
 
@@ -64,4 +69,4 @@ for (const [k, opts] of Object.entries(rows)) {
 }
 assert(!/fontSizeMode:\s*Text\.HorizontalFit;\s*minimumPixelSize:\s*8\s*\n\s*text: segItem/.test(svc), 'segment labels never shrink to fit')
 assert(!/key: "hints"/.test(svc), 'no Hints row in the card')
-console.log(`light: ${n} themes (${lightN} light), worst accent contrast ${worstAccent.toFixed(2)}:1 vs reference glass`)
+console.log(`light: ${n} themes (${lightN} light), worst accent contrast ${worstAccent.toFixed(2)}:1 vs reference glass, worst text ${worstText.toFixed(2)}:1 (black / white wallpaper), ${worstGrey.toFixed(2)}:1 (mid-grey)`)

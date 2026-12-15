@@ -84,8 +84,8 @@ Item {
                     anchors.fill: parent
                     topLeftRadius: sl.tl; topRightRadius: sl.tr; bottomLeftRadius: sl.bl; bottomRightRadius: sl.br
                     color: Qt.rgba(strip.svc.th.glass.r + strip.svc.th.hoverLift * sl.hov - strip.svc.th.emptyShade * sl.emp,
-                                   strip.svc.th.glass.g + strip.svc.th.hoverLift * 1.1 * sl.hov - strip.svc.th.emptyShade * sl.emp,
-                                   strip.svc.th.glass.b + strip.svc.th.hoverLift * 1.3 * sl.hov - strip.svc.th.emptyShade * sl.emp,
+                                   strip.svc.th.glass.g + strip.svc.th.hoverLiftG * sl.hov - strip.svc.th.emptyShade * sl.emp,
+                                   strip.svc.th.glass.b + strip.svc.th.hoverLiftB * sl.hov - strip.svc.th.emptyShade * sl.emp,
                                    strip.svc.ga(strip.svc.th.glassOccupied + (strip.svc.th.glassHover - strip.svc.th.glassOccupied) * sl.hov))
                 }
                 // depth light: lighter on the screen-centre side, darker on the edge side (the column's rule)
