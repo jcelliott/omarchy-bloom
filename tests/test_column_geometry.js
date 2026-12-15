@@ -14,16 +14,18 @@ const cases = []
 for (const n of [4, 5, 6, 7, 8, 10, 11, 14]) for (const guest of [-1, 5]) cases.push({ n, breaks: guest >= 0 && guest < n - 1 ? [guest, n - 1] : [n - 1] })
 let layouts = 0
 for (const { n, breaks } of cases) {
-  // rail center under pointer when unclamped
-  for (let cur = 0; cur < n; cur++) {
-    const L0 = c.column(640, 400, n, cur, A0, T, breaks)
-    const cc = { x: L0.x + L0.width / 2, y: L0.y + L0.height / 2 }
+  // rail center (anchor -1 or the anchor slot's center) under pointer when unclamped, and on it or as close as the screen allows otherwise
+  for (let cur = -1; cur < n; cur++) {
+    const L0 = c.column(640, 400, n, cur, A0, T, breaks), R0 = c.row(400, 640, n, cur, { x0: 0, y0: 0, x1: H, y1: W }, T, breaks)
+    const cc = cur < 0 ? { x: L0.x + L0.width / 2, y: L0.y + L0.height / 2 } : c.itemCenter(L0, cur)
+    ok(Math.abs(L0.y + L0.mid - cc.y) < 1e-9 && R0.mid === L0.mid && R0.x === L0.y && R0.y === L0.x, `rail ${cur}/${n} mid, and the row mirrors it`)
     const unclamped = L0.y > T.edgeMargin + 1e-9 && L0.y + L0.height < H - T.edgeMargin - 1e-9
     if (unclamped) { ok(Math.abs(cc.y - 400) < 1e-9, `rail ${cur}/${n} not under pointer`); ok(Math.abs(cc.x - 640) < 1e-9, 'x not under pointer') }
+    else ok(Math.abs(L0.y - T.edgeMargin) < 1e-9 || Math.abs(L0.y + L0.height - (H - T.edgeMargin)) < 1e-9, `rail ${cur}/${n} slides no further than the margin`)
   }
   // spots: positions incl. corners and edges
   for (const [px, py] of [[640, 400], [4, 4], [1276, 4], [4, 796], [1276, 796], [640, 2], [640, 798], [2, 400], [1278, 400], [100, 700], [1200, 100]]) {
-    for (const cur of [0, 2, n - 1]) {
+    for (const cur of [-1, 0, 2, n - 1]) {
       const L = c.column(px, py, n, cur, A0, T, breaks); layouts++
       ok(L.x >= T.edgeMargin - 1e-9 && L.x + L.width <= W - T.edgeMargin + 1e-9, `x on screen ${px},${py}`)
       ok(L.y >= T.edgeMargin - 1e-9 && L.y + L.height <= H - T.edgeMargin + 1e-9, `y on screen ${px},${py},n=${n}`)
@@ -84,7 +86,7 @@ for (const { n, breaks } of cases) {
 
 // ---- settings card placement (vertical): beside the Settings slot, never over the column, always on screen -----
 {
-  const GAP = 10, M = 12, ch = 252
+  const GAP = 10, M = 12, ch = 284
   let n = 0, same = 0, other = 0
   for (const w of [286, 300]) for (const { n: cnt, breaks } of cases) {
     for (const [px, py] of [[640, 400], [4, 4], [1276, 4], [4, 796], [1276, 796], [640, 2], [640, 798], [2, 400], [1278, 400], [100, 700], [1200, 100], [30, 400], [1250, 400]]) {
@@ -130,7 +132,7 @@ for (const { n, breaks } of cases) {
 // ---- reserved areas: column, chip rows and card stay inside the usable area (screen minus Omarchy's bar)
 {
   const insets = { 'left bar 48': [48, 0, 0, 0], 'left 36': [36, 0, 0, 0], 'top bar 30': [0, 30, 0, 0], 'left+top': [48, 30, 0, 0], 'right+bottom': [0, 0, 40, 28], 'all four': [36, 24, 36, 24] }
-  const M = 12, GAP = 10, ch = 252, cw = [286, 300]
+  const M = 12, GAP = 10, ch = 284, cw = [286, 300]
   let n = 0
   for (const [iname, [l, t, r, b]] of Object.entries(insets)) {
     const A = { x0: l, y0: t, x1: W - r, y1: H - b }
@@ -169,7 +171,7 @@ for (const { n, breaks } of cases) {
 {
   const sizes = [[1920, 1080], [1536, 864], [960, 540], [1280, 800], [2048, 1152], [1706.6667, 1066.6667], [1366, 768], [1707, 1067], [640, 360]]
   const insets = [[0, 0, 0, 0], [48, 0, 0, 0], [0, 30, 0, 0], [0, 0, 40, 28], [36, 24, 36, 24]]
-  const M = 12, GAP = 10, ch = 252, cw = 286
+  const M = 12, GAP = 10, ch = 284, cw = 286
   let n = 0
   for (const [w, h] of sizes) for (const [l, t, r, b] of insets) {
     const A = { x0: l, y0: t, x1: w - r, y1: h - b }
@@ -197,12 +199,12 @@ for (const { n, breaks } of cases) {
 // ---- horizontal layout: slots left to right, centred on the pointer, on screen; chips and card on the centre-facing side
 {
   const sizes = [[1280, 800], [1920, 1080], [2560, 1440], [1366, 768], [960, 540]], insets = [[0, 0, 0, 0], [0, 30, 0, 0], [48, 0, 0, 0], [36, 24, 36, 24]]
-  const M = 12, GAP = 10, cw = 286, ch = 252
+  const M = 12, GAP = 10, cw = 286, ch = 284
   let n = 0
   for (const [w, h] of sizes) for (const [l, t, r, b] of insets) for (const { n: cnt, breaks } of cases) {
     const A = { x0: l, y0: t, x1: w - r, y1: h - b }
     for (const [fx, fy] of [[.5, .5], [0, 0], [1, 0], [0, 1], [1, 1], [.5, 0], [.5, 1], [0, .5], [1, .5], [.3, .2]]) {
-      const px = fx * w, py = fy * h, L = c.row(px, py, cnt, 0, A, T, breaks), tag = `row ${w}x${h} [${l},${t},${r},${b}] n=${cnt} @${fx},${fy}`
+      const px = fx * w, py = fy * h, L = c.row(px, py, cnt, -1, A, T, breaks), tag = `row ${w}x${h} [${l},${t},${r},${b}] n=${cnt} @${fx},${fy}`
       n++
       ok(L.horizontal && L.height === T.slotSize && L.width > L.height, `${tag} is a row`)
       ok(L.x >= A.x0 + T.edgeMargin - 1e-9 && L.x + L.width <= A.x1 - T.edgeMargin + 1e-9 && L.y >= A.y0 + T.edgeMargin - 1e-9 && L.y + L.height <= A.y1 - T.edgeMargin + 1e-9, `${tag} on screen`)

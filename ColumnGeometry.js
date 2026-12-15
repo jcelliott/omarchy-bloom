@@ -7,13 +7,15 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 function flipArea(A) { return { x0: A.y0, y0: A.x0, x1: A.y1, y1: A.x1 } }
 function flip(L) {
     return { x: L.y, y: L.x, width: L.height, height: L.width, offsets: L.offsets, isBreak: L.isBreak, count: L.count, size: L.size,
-             direction: L.direction, anchor: L.anchor, horizontal: !L.horizontal }
+             direction: L.direction, mid: L.mid, horizontal: !L.horizontal }
 }
 
 // Column of `count` slots (workspaces, then '+', then the gear). `breaks` lists the item indices that start a
 // new group (an 8 px separator before them instead of the slot gap). The column is placed so the centre of
-// the full rail is centred on (px, py) when unclamped, and slides only as far as needed to stay inside the usable area A (screen minus reserved bars).
+// the full rail (or of slot `anchor`, when it is a slot: -1 = none) is centred on (px, py) when unclamped, and slides only as far as needed to stay inside
+// the usable area A (screen minus reserved bars).
 // direction: which way the screen centre lies (column: 1 = right, -1 = left; row: 1 = down, -1 = up). Chips and the card go there.
+// mid: distance along the rail from its start to the point placed at (px, py).
 function row(px, py, count, anchor, A, T, breaks) { return flip(column(py, px, count, anchor, flipArea(A), T, breaks)) }
 function column(px, py, count, anchor, A, T, breaks) {
     var size = T.slotSize, gap = T.slotGap, sep = T.separator
@@ -24,12 +26,11 @@ function column(px, py, count, anchor, A, T, breaks) {
         isBreak.push(brk)
         offsets.push(offset); offset += size
     }
-    anchor = clamp(anchor, 0, Math.max(0, count - 1))
-    var m = T.edgeMargin
-    var y = clamp(py - offset / 2, A.y0 + m, Math.max(A.y0 + m, A.y1 - m - offset))
+    var m = T.edgeMargin, mid = anchor >= 0 && anchor < count ? offsets[anchor] + size / 2 : offset / 2
+    var y = clamp(py - mid, A.y0 + m, Math.max(A.y0 + m, A.y1 - m - offset))
     var x = clamp(px - size / 2, A.x0 + m, Math.max(A.x0 + m, A.x1 - m - size))
     return { x: x, y: y, width: size, height: offset, offsets: offsets, isBreak: isBreak, count: count, size: size,
-             direction: (x + size / 2 <= (A.x0 + A.x1) / 2) ? 1 : -1, anchor: anchor }
+             direction: (x + size / 2 <= (A.x0 + A.x1) / 2) ? 1 : -1, mid: mid }
 }
 function itemCenter(L, i) {
     if (i < 0 || i >= L.count) return null

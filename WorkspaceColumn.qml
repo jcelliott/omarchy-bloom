@@ -13,8 +13,8 @@ Item {
     x: svc.driftX; y: svc.driftY
     Repeater {
         model: svc.look.shadow.enabled && (svc.vK > 0.001 || svc.vert) ? svc.colGroups : []
-        // Each group's shadow is one cached layer (SoftShadow) at its settled silhouette, scaled along the column about its
-        // centre and faded with the same eased unfold progress as the ring's shadow, so it grows and fades with the column
+        // Each group's shadow is one cached layer (SoftShadow) at its settled silhouette, scaled along the column about the
+        // point the slots unfold from and faded with the same eased unfold progress as the ring's shadow, so it grows and fades with the column
         // instead of popping in at the end (transform + opacity only, nothing re-rendered per frame).
         delegate: Item {
             id: gsh
@@ -23,7 +23,7 @@ Item {
             x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h
             readonly property real grow: Math.max(0.001, Math.min(1, k))
             opacity: (svc.phaseReduced ? Math.max(0, Math.min(1, svc.clock / Math.max(1, svc.clockTotal))) : Math.max(0, Math.min(1, k))) * svc.vK
-            transform: Scale { origin.x: svc.colLay.x + svc.colLay.width / 2 - gsh.x; origin.y: svc.colLay.y + svc.colLay.height / 2 - gsh.y; xScale: svc.horiz ? gsh.grow : 1; yScale: svc.horiz ? 1 : gsh.grow }
+            transform: Scale { origin.x: svc.colLay.x + svc.colLay.mid - gsh.x; origin.y: svc.colLay.y + svc.colLay.mid - gsh.y; xScale: svc.horiz ? gsh.grow : 1; yScale: svc.horiz ? 1 : gsh.grow }
             SoftShadow { svc: column.svc; radius: svc.th.colRadius }
         }
     }
@@ -56,8 +56,7 @@ Item {
             Behavior on pul { NumberAnimation { duration: svc.dur(svc.th.pulseMs); easing.type: Easing.BezierSpline; easing.bezierCurve: svc.th.curve } }
             readonly property var rc: CG.slotRect(svc.colLay, index, svc.th)
             readonly property bool hz: svc.horiz
-            readonly property real centerX: svc.colLay.x + svc.colLay.width / 2
-            readonly property real centerY: svc.colLay.y + svc.colLay.height / 2
+            readonly property real from: (hz ? svc.colLay.x : svc.colLay.y) + svc.colLay.mid     // the slots unfold from here
             readonly property real p: Math.min(prog, 1.1)
             readonly property bool lw: svc.colLay.direction < 0
             readonly property real widen: svc.th.hoverGrow * hov
@@ -73,8 +72,8 @@ Item {
             readonly property real mpy: pl ? svc.hy + pmid * Math.sin(pl.mid) : svc.hy
             readonly property real mdx: (mpx - (rc.x + rc.w / 2)) * (1 - svc.vK)
             readonly property real mdy: (mpy - (rc.y + rc.h / 2)) * (1 - svc.vK)
-            x: (hz ? centerX - rc.w / 2 + (rc.x + rc.w / 2 - centerX) * p : rc.x - (lw ? widen : 0)) + mdx; width: rc.w + (hz ? 0 : widen)
-            y: (hz ? rc.y - (lw ? widen : 0) : centerY - rc.h / 2 + (rc.y + rc.h / 2 - centerY) * p) + mdy; height: rc.h + (hz ? widen : 0)
+            x: (hz ? from - rc.w / 2 + (rc.x + rc.w / 2 - from) * p : rc.x - (lw ? widen : 0)) + mdx; width: rc.w + (hz ? 0 : widen)
+            y: (hz ? rc.y - (lw ? widen : 0) : from - rc.h / 2 + (rc.y + rc.h / 2 - from) * p) + mdy; height: rc.h + (hz ? widen : 0)
             Behavior on x { enabled: svc.turning; NumberAnimation { duration: svc.dur(svc.th.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: svc.th.curve } }
             Behavior on y { enabled: svc.turning; NumberAnimation { duration: svc.dur(svc.th.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: svc.th.curve } }
             transform: Scale { origin.x: sl.width / 2; origin.y: sl.height / 2; xScale: svc.th.morphScale + (1 - svc.th.morphScale) * svc.vK; yScale: xScale }

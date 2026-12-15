@@ -56,7 +56,7 @@ Rectangle {
         id: cardRows
         x: svc.th.cardPad; y: svc.th.cardPad
         spacing: svc.th.cardRowGap
-        // One card, two captioned sections: Look (Layout, Theme, Pinned) and Trigger (Gesture, Mouse, setup / duplicate warning).
+        // One card, two captioned sections: Look (Layout, Centre, Theme, Pinned) and Trigger (Gesture, Mouse, setup / duplicate warning).
         // The Hints option is IPC only (`hints on|off`). One row per setting. kind: head = section caption, seg = segmented control (same delegate for all), setup = full-width "add the include line"
         // text + Copy button (shown until bloom-triggers.lua is included), caption = one full-width hint line.
         // Gesture needs a touchpad. Gesture/Mouse rows show the current state even before the include (dimmed, locked).
@@ -64,6 +64,7 @@ Rectangle {
             model: {
                 const rows = [
                     { key: "layout", kind: "seg", label: "Layout", opts: [{ name: "bloom", label: "Bloom", w: 58 }, { name: "vertical", label: "Vertical", w: 65 }, { name: "horizontal", label: "Horizontal", w: 81 }] },
+                    { key: "centre", kind: "seg", label: "Centre", opts: [{ name: "all", label: "All" }, { name: "current", label: "Current" }] },
                     { key: "theme", kind: "seg", label: "Theme", opts: [{ name: "neutral", label: "Neutral" }, { name: "omarchy", label: "Omarchy" }] },
                     { key: "pinned", kind: "seg", label: "Pinned", opts: [{ name: "auto", label: "Auto" }, { name: "3", label: "3" }, { name: "5", label: "5" }, { name: "10", label: "10" }] },
                     { key: "trigger", kind: "head", label: "Trigger" }
@@ -78,7 +79,7 @@ Rectangle {
             delegate: Row {
                 id: setRow
                 required property var modelData
-                readonly property string cur: modelData.key === "layout" ? svc.layoutMode : modelData.key === "theme" ? svc.themeMode : modelData.key === "pinned" ? String(svc.pinnedSetting)
+                readonly property string cur: modelData.key === "layout" ? svc.layoutMode : modelData.key === "centre" ? svc.centreMode : modelData.key === "theme" ? svc.themeMode : modelData.key === "pinned" ? String(svc.pinnedSetting)
                     : modelData.key === "gesture" ? svc.gestureShown : modelData.key === "mouse" ? svc.mouseShown : ""
                 readonly property bool seg: modelData.kind === "seg"
                 readonly property real totalW: svc.th.segW * 2    // segments share 148 px inside the 152 px control (2 px inset each side)
@@ -126,9 +127,10 @@ Rectangle {
                             required property int index
                             required property var modelData
                             // a mouse combo bound to something that is not Bloom: dimmed, unclickable, reads "In use" on hover.
-                            // locked: the include line is not installed yet, so the rows only show the current state.
+                            // locked: the row only shows the current state: the include line is not installed yet, or (Centre) the ring is picked, which has no strip to centre.
                             readonly property bool taken: setRow.modelData.key === "mouse" && svc.mouseInUse(modelData.name)
                             readonly property bool locked: (setRow.modelData.key === "mouse" || setRow.modelData.key === "gesture") && !svc.triggerIncluded
+                                || setRow.modelData.key === "centre" && svc.layoutMode === "bloom"
                             x: 2 + setRow.segX(index); width: setRow.segWd(index); height: parent.height
                             readonly property bool on: setRow.cur === modelData.name
                             Text {
@@ -145,8 +147,8 @@ Rectangle {
                                 enabled: !segItem.taken
                                 onClicked: {
                                     const k = setRow.modelData.key, n = segItem.modelData.name
-                                    if (segItem.locked) { svc.toast("Add the line to bindings.lua first"); return }
-                                    if (k === "layout") svc.setLayout(n); else if (k === "theme") svc.setTheme(n); else if (k === "pinned") svc.setPinned(n)
+                                    if (segItem.locked) { svc.toast(k === "centre" ? "For the Vertical and Horizontal layouts" : "Add the line to bindings.lua first"); return }
+                                    if (k === "layout") svc.setLayout(n); else if (k === "centre") svc.setCentre(n); else if (k === "theme") svc.setTheme(n); else if (k === "pinned") svc.setPinned(n)
                                     else if (k === "gesture") { const e = svc.setGesture(n); if (e) svc.toast(e.charAt(0).toUpperCase() + e.slice(1)) }
                                     else if (k === "mouse") { const e = svc.setMouse(n); if (e) svc.toast(e.charAt(0).toUpperCase() + e.slice(1)) }
                                 }

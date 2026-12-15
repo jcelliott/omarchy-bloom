@@ -114,6 +114,14 @@ Item {
         if (name !== themeMode) { themeMode = name; persistSettings() }
         return true
     }
+    // Which part of a rail opens at the cursor: "all" (default) = its middle | "current" = the current workspace's slot; settings.json key "centre"
+    property string centreMode: "all"
+    function validCentre(n) { return n === "all" || n === "current" }
+    function setCentre(name) {
+        if (!validCentre(name)) return false
+        if (name !== centreMode) { centreMode = name; persistSettings() }
+        return true
+    }
     property string lm: "bloom"
     readonly property bool vert: lm !== "bloom"     // a rail of slots (column or row) instead of the ring
     // The drawn rail is a row. Kept while the rail morphs into the ring, so a row does not turn into a column on its way out.
@@ -181,7 +189,6 @@ Item {
         if (revealed >= 0) applyReveal(-1)
         frozen = []; extendWorkspaces()
         const ci = frozen.indexOf(currentWs)
-        anchorIdx = ci >= 0 ? ci : 0
         const mid = ci >= 0 ? baseMid(ci) : -Math.PI / 2
         aimRaw = mid; aimAngle = mid
     }
@@ -266,7 +273,7 @@ Item {
     function persistSettings() { settingsTimer.restart() }
     Timer { id: settingsTimer; interval: th.settingsDebounceMs; onTriggered: root.writeSettings() }
     function writeSettings() {
-        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$3.tmp" && mv "$3.tmp" "$3"', "sh", settingsDir, JSON.stringify({ layout: layoutMode, theme: themeMode, hints: hintsOn, hintOpens: hintOpens, learned: learned, hintShows: hintShows, ipcTriggerSeen: ipcTriggerSeen, pinned: pinnedSetting, gesture: gestureSetting || null, mouse: mouseSetting || null, unsupportedNoticeFor: unsupportedNoticeFor }), settingsPath])
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$3.tmp" && mv "$3.tmp" "$3"', "sh", settingsDir, JSON.stringify({ layout: layoutMode, theme: themeMode, centre: centreMode, hints: hintsOn, hintOpens: hintOpens, learned: learned, hintShows: hintShows, ipcTriggerSeen: ipcTriggerSeen, pinned: pinnedSetting, gesture: gestureSetting || null, mouse: mouseSetting || null, unsupportedNoticeFor: unsupportedNoticeFor }), settingsPath])
     }
     FileView {
         id: settingsFile
@@ -286,6 +293,7 @@ Item {
                 const gv = TR.validGesture(o.gesture); root.gestureSetting = gv === null ? "" : gv
                 const mv = TR.validMouse(o.mouse); root.mouseSetting = mv === null ? "" : mv
                 root.unsupportedNoticeFor = typeof o.unsupportedNoticeFor === "string" ? o.unsupportedNoticeFor : ""
+                if (root.validCentre(o.centre)) root.centreMode = o.centre
                 if (typeof o.hints === "boolean") root.hintsOn = o.hints
                 if (Number.isInteger(o.hintOpens) && o.hintOpens >= 0) root.hintOpens = o.hintOpens
             } catch (e) { console.warn("Bloom: settings.json: " + e) }
@@ -528,8 +536,10 @@ Item {
     readonly property var arc: G.fullArc()
     readonly property real ringK: G.ringScale(count, th)
     readonly property var lay: G.layout(count, arc, th, ringK)
-    // vertical / horizontal layout: items = workspaces, then Settings. The full rail is centered at open.
-    property int anchorIdx: 0
+    // vertical / horizontal layout: items = workspaces, then Settings. The full rail is centered at open,
+    // or the slot of anchorWs: the workspace that was current at open (latched, so switching or a setting change does not move the rail), -1 = none.
+    property int anchorWs: -1
+    readonly property int anchorIdx: anchorWs > 0 ? frozen.indexOf(anchorWs) : -1
     readonly property int itemCount: frozen.length + 1
     readonly property int settingsIndex: frozen.length
     function blockOf(id) { return Math.floor((id - 1) / 10) }
@@ -591,13 +601,10 @@ Item {
     // Unfold easing: Hyprland's layersIn bezier (th.curveIn) forward when opening; closing mirrors layersOut's (1 - ease(1 - t)) so the
     // petals leave fast and settle softly into the hub, like Hyprland's own layer close. If the bezier itself overshoots (y > 1) so does the unfold.
     function unfoldEase(t) { return active ? HL.ease(th.curveIn, t) : 1 - HL.ease(th.curveOut, 1 - t) }
-    function colDistance(i) {
-        const c = CG.itemCenter(colLay, i)
-        return c ? Math.hypot(c.x - (colLay.x + colLay.width / 2), c.y - (colLay.y + colLay.height / 2)) / (th.slotSize + th.slotGap) : 0
-    }
+    function colDistance(i) { return i >= 0 && i < colLay.count ? Math.abs(colLay.offsets[i] + colLay.size / 2 - colLay.mid) / (th.slotSize + th.slotGap) : 0 }
     function petalProg(i, clk) {
         if (phaseReduced) return 1
-        if (vert) {   // rail: slots unfold outward from the rail center
+        if (vert) {   // rail: slots unfold outward from the point that opened at the cursor
             const tv = Math.max(0, Math.min(1, (clk - colDistance(i) * th.colStagger) / th.petalMs))
             return unfoldEase(tv)
         }
@@ -939,7 +946,8 @@ Item {
         // start the aim ring on the current workspace's petal
         const ci = frozen.indexOf(currentWs)
         if (ci >= 0) { aimRaw = baseMid(ci); aimAngle = aimRaw }
-        anchorIdx = ci >= 0 ? ci : 0
+        // not from the bar icon: the rail opens clear of the bar there, not at the cursor
+        anchorWs = centreMode === "current" && !edge ? currentWs : -1
         rimPos = horiz ? curX : curY
         pending = false; active = true; shown = true; inputReady = true; everOpened = true
         phaseReduced = th.reducedIn
@@ -1270,12 +1278,13 @@ Item {
         }
         function layout(name: string): string { return root.setLayout(name) ? root.layoutMode : "error: layout must be bloom, vertical or horizontal" }
         function theme(name: string): string { return root.setTheme(name) ? root.themeMode : "error: theme must be neutral or omarchy" }
+        function centre(name: string): string { return root.setCentre(name) ? root.centreMode : "error: centre must be all or current" }
         function hints(state: string): string { return root.setHints(state === "on" ? true : state === "off" ? false : null) ? (root.hintsOn ? "on" : "off") : "error: hints must be on or off" }
         function pinned(value: string): string { return root.setPinned(value) ? String(root.pinnedSetting) : "error: pinned must be auto, 3, 5 or 10" }
         function gesture(name: string): string { const e = root.setGesture(name); return e ? "error: " + e : name }
         function mouse(name: string): string { const e = root.setMouse(name); return e ? "error: " + e : name }
         function reloadLook(): string { root.reloadLook(); return "ok" }
-        function status(): string { return JSON.stringify({pinned: root.pinnedSetting, pinnedCount: root.pinnedCount, pinnedSource: root.pinnedSource, barWorkspaces: root.barWsCount, support: root.supportState, supportReason: root.supportReason, unsupportedNoticeFor: root.unsupportedNoticeFor, version: root.bloomVersion, open: root.shown && root.active, shown: root.shown, pending: root.pending, layout: root.layoutMode, theme: root.themeMode, hints: root.hintsOn, hintOpens: root.hintOpens, learned: root.learned, hintShows: root.hintShows, gesture: root.gestureShown, mouse: root.mouseShown, gestureSaved: root.gestureSetting || null, mouseSaved: root.mouseSetting || null, triggersFile: root.triggersFile, triggerState: root.triggerState, triggerManual: root.triggerManual, triggerApplying: root.applying, ipcTriggerSeen: root.ipcTriggerSeen, triggerStatus: root.triggerStatus, touchpad: root.detectedTouchpad, triggerDetection: root.detectedBinds, reducedMotion: root.th.reduced, hypr: Object.assign({loaded: root.hyprRaw !== null}, HL.summary(root.look))}) }
+        function status(): string { return JSON.stringify({pinned: root.pinnedSetting, pinnedCount: root.pinnedCount, pinnedSource: root.pinnedSource, barWorkspaces: root.barWsCount, support: root.supportState, supportReason: root.supportReason, unsupportedNoticeFor: root.unsupportedNoticeFor, version: root.bloomVersion, open: root.shown && root.active, shown: root.shown, pending: root.pending, layout: root.layoutMode, theme: root.themeMode, centre: root.centreMode, hints: root.hintsOn, hintOpens: root.hintOpens, learned: root.learned, hintShows: root.hintShows, gesture: root.gestureShown, mouse: root.mouseShown, gestureSaved: root.gestureSetting || null, mouseSaved: root.mouseSetting || null, triggersFile: root.triggersFile, triggerState: root.triggerState, triggerManual: root.triggerManual, triggerApplying: root.applying, ipcTriggerSeen: root.ipcTriggerSeen, triggerStatus: root.triggerStatus, touchpad: root.detectedTouchpad, triggerDetection: root.detectedBinds, reducedMotion: root.th.reduced, hypr: Object.assign({loaded: root.hyprRaw !== null}, HL.summary(root.look))}) }
     }
     Process {
         id: cursorProc
