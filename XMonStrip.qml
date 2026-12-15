@@ -35,6 +35,12 @@ Item {
             y: strip.lay ? strip.lay.y - strip.svc.originY : 0
             width: strip.lay ? strip.lay.w : 0; height: strip.lay ? strip.lay.h : 0
             SoftShadow { svc: strip.svc; radius: strip.svc.th.colRadius }
+            Rectangle {     // Flat: the border around the strip, outside its slots
+                anchors.fill: parent; anchors.margins: -border.width
+                visible: strip.svc.th.flat
+                radius: strip.svc.th.colRadius > 0 ? strip.svc.th.colRadius + border.width : 0
+                color: "transparent"; border.width: strip.svc.th.outlineW; border.color: strip.svc.th.outline(0)
+            }
         }
 
         Repeater {
@@ -109,7 +115,7 @@ Item {
                     visible: sl.info.cur
                     width: strip.vert ? strip.svc.th.tickWidth : strip.svc.th.tickLen
                     height: strip.vert ? strip.svc.th.tickLen : strip.svc.th.tickWidth
-                    radius: Math.min(width, height) / 2
+                    radius: strip.svc.th.rad(Math.min(width, height) / 2)
                     x: strip.vert ? (strip.cen === "left" ? strip.svc.th.xTickInset : sl.width - strip.svc.th.xTickInset - width) : (sl.width - width) / 2
                     y: strip.vert ? (sl.height - height) / 2 : (strip.cen === "top" ? strip.svc.th.xTickInset : sl.height - strip.svc.th.xTickInset - height)
                     color: Qt.rgba(strip.svc.th.accent.r, strip.svc.th.accent.g, strip.svc.th.accent.b, strip.svc.th.tickAlpha)

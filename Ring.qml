@@ -98,7 +98,7 @@ Item {
                 // glass seam (the hairline gaps between petals), blurred like the glass
                 ShapePath {
                     strokeWidth: -1; fillRule: ShapePath.OddEvenFill
-                    fillColor: Qt.rgba(0, 0, 0, svc.gs(svc.th.seamAlpha))
+                    fillColor: Qt.rgba(svc.th.seamColor.r, svc.th.seamColor.g, svc.th.seamColor.b, svc.gs(svc.th.seamAlpha))
                     PathSvg { path: pet.seam }
                 }
                 // smoked glass body
@@ -169,6 +169,11 @@ Item {
                 ShapePath {
                     strokeWidth: 1; strokeColor: svc.th.line(svc.th.edgeLight.a * (1 - 0.5 * pet.emp)); fillColor: "transparent"; capStyle: ShapePath.RoundCap
                     PathSvg { path: pet.edge }
+                }
+                // Flat: the ring's border, one arc per petal just outside it (overlapping its neighbours' by a hair, so the joints do not show)
+                ShapePath {
+                    strokeWidth: svc.th.flat ? svc.th.outlineW : -1; strokeColor: svc.th.outline(0); fillColor: "transparent"; capStyle: ShapePath.FlatCap
+                    PathSvg { path: svc.th.flat ? G.arcPath(svc.th.boundary, svc.th.boundary, pet.rOut + svc.th.outlineW / 2, pet.g.a0 - 0.004, pet.g.a1 + 0.004) : "" }
                 }
                 // drag target: accent outline
                 ShapePath {
@@ -243,7 +248,7 @@ Item {
                     spacing: svc.th.pipGap
                     Repeater {
                         model: Math.min(pet.nwin, svc.th.pipMax)
-                        delegate: Rectangle { width: svc.th.pipSize; height: svc.th.pipSize; radius: svc.th.pipSize / 2; color: svc.th.text; opacity: svc.th.pipAlpha }
+                        delegate: Rectangle { width: svc.th.pipSize; height: svc.th.pipSize; radius: svc.th.rad(svc.th.pipSize / 2); color: svc.th.text; opacity: svc.th.pipAlpha }
                     }
                 }
             }

@@ -20,10 +20,10 @@ QtObject {
     readonly property real hubR: 22
     readonly property real innerR: 40
     readonly property real outerR: 92
-    readonly property real hoverGrow: 6        // hovered petal grows this far outward (bloom) / hovered slot widens this much toward the screen centre (vertical)
+    readonly property real hoverGrow: flat ? 0 : 6        // hovered petal grows this far outward (bloom) / hovered slot widens this much toward the screen centre (vertical)
     readonly property real hitSlop: 4
     readonly property real gap: 2              // hairline between petals
-    readonly property real corner: 7
+    readonly property real corner: rad(7)
     readonly property real minPetalAngle: 0.42
     readonly property real maxScale: 1.7       // ring grows only when very many workspaces would make the petals too narrow
     readonly property real edgeMargin: 8
@@ -34,19 +34,20 @@ QtObject {
     // lighter than the petal glass (#343434 @ 0.50-0.66), alpha 0.54 at the centre rising to 0.64 at the rim (denser toward
     // the rim, so the middle stays airy and the edge reads as glass, not a hole). Always above the blur ignore_alpha (0.2).
     // Omarchy theme setting: the same step away from the petal glass, taken toward the theme's text colour.
-    readonly property color wellFillColor: matchTheme ? mixc(glass, text, 0.11 + 0.07 * lk) : "#484848"
+    readonly property color wellFillColor: flat ? mixc(glass, text, 0.06) : matchTheme ? mixc(glass, text, 0.11 + 0.07 * lk) : "#484848"
     readonly property real wellFillAlpha: 0.54     // alpha at the centre
     readonly property real wellFillRimAlpha: 0.64  // alpha at the rim
     // glass seams: the hairline gaps (2 px) are filled with this near-black so they are blurred (alpha > ignore_alpha) and
     // read as deliberate glass seams over any wallpaper, instead of bright unblurred cracks
-    readonly property real seamAlpha: 0.32 - 0.10 * lk   // light glass: a lighter near-black seam (still above the blur threshold)
+    readonly property color seamColor: flat ? mixc(glass, text, 0.20) : "#000000"   // Flat: a plain divider line
+    readonly property real seamAlpha: flat ? 1 : 0.32 - 0.10 * lk   // light glass: a lighter near-black seam (still above the blur threshold)
     readonly property real seamBleed: 0.4      // px the seam wedge overlaps the petal's arcs, so even-odd edges never coincide (no dotted fringe)
-    readonly property real wellShadowAlpha: 0.20 // inner shadow darkness at the very upper rim
+    readonly property real wellShadowAlpha: flat ? 0 : 0.20 // inner shadow darkness at the very upper rim
     readonly property real wellShadowStart: 0.74 // radial position where the shadow begins (0..1): a thin crescent at the upper rim, fading quickly
     readonly property real wellShadowOffsetK: 0.16 // shadow gradient centre sits this fraction of the well radius below the centre (light from above)
-    readonly property real wellLipAlpha: 0.07  // faint light lip on the lower inner rim
+    readonly property real wellLipAlpha: flat ? 0 : 0.07  // faint light lip on the lower inner rim
     readonly property real chipSize: 34
-    readonly property real chipEdgeGap: 7      // px from the grown petal's outer edge to the chips' inner edge
+    readonly property real chipEdgeGap: flat ? 12 + 2 * outlineW - bandPad : 7      // px from the grown petal's outer edge to the chips' inner edge
     readonly property real chipGap: 6          // px between neighbouring chips on the arc (pitch = chipSize + chipGap)
     readonly property real chipMaxSpanDeg: 150 // widest fan of one arc; more chips overflow onto the next arc outward
     readonly property real chipRowStep: 44     // radial step of overflow arcs
@@ -58,10 +59,19 @@ QtObject {
     readonly property real boundary: 300       // half-size of per-petal shape canvas
     readonly property int dragThreshold: 6
     readonly property real ghostLift: 46
+    // ---- Flat theme setting: the Omarchy theme's colours drawn like Omarchy's own popups: opaque, no light or depth on the surfaces, corners
+    // no rounder than Hyprland's windows (decoration:rounding), and the theme's popup border around every surface.
+    readonly property bool flat: svc.themeMode === "flat"
+    function rad(r) { return flat ? Math.min(r, Host.Style.cornerRadius) : r }
+    readonly property var popupBorder: Host.Border.surfaceSpec("popups", "border", Host.Color.popups.border, 2)
+    readonly property real outlineW: flat ? Host.Border.top(popupBorder) : 1
+    // a window chip's fill: glass of its own, or in Flat only a hover tint on its band
+    function chipFill(hovered) { return flat ? Qt.rgba(text.r, text.g, text.b, hovered ? 0.12 : 0) : Qt.rgba(glass.r + 0.02, glass.g + 0.02, glass.b + 0.03, svc.ga(chipAlpha)) }
+    function outline(a) { return flat ? Host.Border.color(popupBorder) : line(a) }     // a surface's border: a = its alpha as a glass hairline
     // Colours. matchTheme: true = the live Omarchy theme: glass is its background, text its foreground, accent its accent
     // (darkened on a light theme, see themeAccentLight); false = neutral accent #e4e8ed, text #e4e8ed and plain #343434 glass.
     // Driven by the Theme setting (svc.themeMode); this is the default used before settings load.
-    readonly property bool matchTheme: svc.themeMode === "omarchy"
+    readonly property bool matchTheme: svc.themeMode !== "neutral"
     readonly property color themeAccent: Host.Color.accent || "#7daea3"
     readonly property color neutralAccent: "#e4e8ed"
     // accent + glass crossfade when the Theme setting flips
@@ -79,7 +89,7 @@ QtObject {
     // lines / highlights that must read on the glass: white on dark glass, ink on light glass (fainter)
     function line(a) { return Qt.rgba(1 - lk, 1 - lk, 1 - lk, a * (1 - 0.45 * lk)) }
     function rim(a) { return Qt.rgba(1 - 0.9 * lk, 1 - 0.9 * lk, 1 - 0.9 * lk, a * (1 - 0.35 * lk)) }
-    function shadeT(a) { return Qt.rgba(lk, lk, lk, a * (1 - 0.4 * lk)) }   // text drop shadow: black on dark glass, white halo on light glass
+    function shadeT(a) { return Qt.rgba(lk, lk, lk, flat ? 0 : a * (1 - 0.4 * lk)) }   // text drop shadow: black on dark glass, white halo on light glass
     readonly property real troughAlpha: 0.22 - 0.14 * lk
     property color text: matchTheme ? hostFg : "#e4e8ed"
     Behavior on text { ColorAnimation { duration: svc.dur(theme.themeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: theme.curve } }
@@ -89,22 +99,22 @@ QtObject {
     property color glass: matchTheme ? hostBg : "#343434"
     Behavior on glass { ColorAnimation { duration: svc.dur(theme.themeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: theme.curve } }
     // the theme's colours are not chosen for glass: its fills are denser, so the wallpaper takes less contrast from its text
-    property real glassDensity: matchTheme ? 0.3 : 0
+    property real glassDensity: flat ? 1 : matchTheme ? 0.3 : 0
     Behavior on glassDensity { NumberAnimation { duration: svc.dur(theme.themeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: theme.curve } }
     readonly property int themeMs: 180         // Theme setting colour crossfade, OutCubic
     readonly property color errorText: "#e08a84"   // error red (reserved; no error toast yet)
     readonly property real glassOccupied: 0.66
     readonly property real glassEmpty: 0.66       // = glassOccupied: backdrop-independent (a lower alpha reads lighter over a light wallpaper)
-    readonly property real emptyShade: 0.05       // empty petals / slots: glass base darker by ~13/255 per channel, flat (no depth light)
+    readonly property real emptyShade: flat ? 0 : 0.05       // empty petals / slots: glass base darker by ~13/255 per channel, flat (no depth light)
     readonly property real glassHover: 0.74
     // depth light: smooth overlay on each petal/slot glass; lighter toward the outer edge, darker toward the well
     // (vertical: lighter on the centre-facing side, where the rim catch and chips live; darker on the screen side)
-    readonly property real depthLightTop: 0.05    // white alpha at the outer edge
-    readonly property real depthShadeInner: 0.07  // black alpha at the inner edge
+    readonly property real depthLightTop: flat ? 0 : 0.05    // white alpha at the outer edge
+    readonly property real depthShadeInner: flat ? 0 : 0.07  // black alpha at the inner edge
     // accent signature: the current workspace's glass takes a low-strength wash of the theme accent, heavier toward the
     // outer edge (same ramp as the depth light); crossfades with the Theme setting because accent is a colour property
-    readonly property real curWashOuter: 0.32     // accent alpha at the outer edge of the current petal / slot
-    readonly property real curWashInner: 0.12     // ... at the inner edge (toward the well / the screen side)
+    readonly property real curWashOuter: flat ? 0.20 : 0.32     // accent alpha at the outer edge of the current petal / slot
+    readonly property real curWashInner: flat ? 0.20 : 0.12     // ... at the inner edge (toward the well / the screen side)
     // living well: context text in the bloom's centre (and the vertical layout's caption pill)
     readonly property int wellPrimaryPx: 12
     readonly property int wellSecondaryPx: 10
@@ -130,7 +140,7 @@ QtObject {
     readonly property real captionW: 92            // vertical caption pill
     readonly property real captionH: 38
     readonly property real captionGap: 6           // pill to the column
-    readonly property real captionRadius: 12
+    readonly property real captionRadius: rad(12)
     readonly property real pipSize: 4              // window-count pips under the number (bloom)
     readonly property real pipGap: 3
     readonly property real pipAlpha: 0.75
@@ -143,7 +153,7 @@ QtObject {
     // hover = rim catch: white light on the outer edge, centred on the pointer angle
     readonly property real rimCatchWidth: 2.4   // px, thickness of the lit arc
     readonly property real rimCatchInset: 0.6   // px, gap between the lit arc and the outer edge
-    readonly property real rimCatchAlpha: 0.70  // peak white alpha
+    readonly property real rimCatchAlpha: flat ? 0 : 0.70  // peak white alpha
     readonly property real rimCatchSpread: 0.40 // falloff reach each side, fraction of the petal angular width
     readonly property int rimCatchInMs: 120     // OutCubic
     readonly property int rimCatchOutMs: 120    // InCubic
@@ -154,8 +164,8 @@ QtObject {
     readonly property real tickAlpha: 0.95
     readonly property real membraneAlpha: 0.34
     readonly property real chipAlpha: 0.84
-    readonly property color edgeLight: Qt.rgba(1, 1, 1, 0.26)
-    readonly property color topLight: Qt.rgba(1, 1, 1, 0.13)
+    readonly property color edgeLight: Qt.rgba(1, 1, 1, flat ? 0 : 0.26)
+    readonly property color topLight: Qt.rgba(1, 1, 1, flat ? 0 : 0.13)
     readonly property real vignetteMax: 0.175
     readonly property real vignetteClear: 0.45 // clear fraction of the radial falloff around the bloom
     readonly property real chipSpawnInset: 10  // chips spawn this far inside the petal's outer edge
@@ -213,10 +223,10 @@ QtObject {
     // ---- vertical and horizontal layouts (workspace column / row, after Omarchy's native Workspaces widget)
     readonly property real slotSize: 40        // slot is a square this big
     readonly property real slotGap: 3          // spacing between slot cells (pitch = slotSize + slotGap)
-    readonly property real slotHair: 2         // drawn hairline between neighbouring slots (<= slotGap)
+    readonly property real slotHair: flat ? 0 : 2         // drawn hairline between neighbouring slots (<= slotGap)
     readonly property real separator: 8        // gap before the guest group and before Settings
-    readonly property real colRadius: 12       // outer corners of each group
-    readonly property real colInnerRadius: 3   // corners between neighbouring slots
+    readonly property real colRadius: rad(12)       // outer corners of each group
+    readonly property real colInnerRadius: flat ? 0 : 3   // corners between neighbouring slots
     readonly property real colStagger: svc.phaseReduced ? 0 : 14 * scaleIn       // ms per slot away from the current one
     readonly property int colNumberPx: 17
     readonly property int colGearPx: 18           // vertical Settings gear
@@ -244,7 +254,7 @@ QtObject {
     readonly property real cardRow: 28
     readonly property real cardPad: 8
     readonly property real cardRowGap: 4       // between settings rows
-    readonly property real cardRadius: 12
+    readonly property real cardRadius: rad(12)
     readonly property real cardGap: 10         // gap between the Settings item (petal outer edge / slot edge) and the card
     readonly property real cardMargin: 12      // card stays this far inside the screen
     readonly property real cardAlpha: 0.86

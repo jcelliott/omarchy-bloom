@@ -3,6 +3,7 @@
 import QtQuick
 import "."
 import Quickshell
+import qs.Commons as Host
 import "Geometry.js" as G
 
 Item {
@@ -156,9 +157,9 @@ Item {
             z: isHover ? 3 : 1
 
             Rectangle {
-                anchors.fill: parent; radius: width / 2
-                color: Qt.rgba(svc.th.glass.r + 0.02, svc.th.glass.g + 0.02, svc.th.glass.b + 0.03, svc.ga(svc.th.chipAlpha))
-                border.width: 1; border.color: chip.isHover ? svc.th.accent : svc.th.line(0.22)
+                anchors.fill: parent; radius: svc.th.rad(width / 2)
+                color: svc.th.chipFill(chip.isHover)
+                border.width: svc.th.flat ? 0 : 1; border.color: chip.isHover ? svc.th.accent : svc.th.line(0.22)
                 Behavior on border.color { ColorAnimation { duration: svc.hdur(svc.th.hoverMs) } }
             }
             // side-by-side insertion: the target half glows
@@ -169,12 +170,12 @@ Item {
                 Rectangle {
                     width: parent.width / 2; height: parent.height
                     x: svc.insSide === "l" ? 0 : width
-                    radius: 6
+                    radius: svc.th.rad(6)
                     color: Qt.rgba(svc.th.accent.r, svc.th.accent.g, svc.th.accent.b, 0.8)
                     Behavior on x { NumberAnimation { duration: svc.dur(90); easing.type: Easing.BezierSpline; easing.bezierCurve: svc.th.curve } }
                 }
                 Rectangle {
-                    width: 4; height: parent.height + 14; radius: 2; y: -7
+                    width: 4; height: parent.height + 14; radius: svc.th.rad(2); y: -7
                     x: svc.insSide === "l" ? -7 : parent.width + 3
                     color: svc.th.accent
                     Behavior on x { NumberAnimation { duration: svc.dur(90); easing.type: Easing.BezierSpline; easing.bezierCurve: svc.th.curve } }
@@ -198,9 +199,9 @@ Item {
                 x: Math.max(svc.usable.x0 + 8 - chipLayer.x - chip.x, Math.min(svc.usable.x1 - 8 - chipLayer.x - chip.x - width, wantX))
                 // above the chip; below it when the chips hang under a row, where it would cover the workspaces
                 y: svc.vert && svc.horiz && svc.colLay.direction > 0 ? chip.height + 8 : -height - 8
-                width: Math.min(labelText.implicitWidth + 18, 300); height: 24; radius: 12
+                width: Math.min(labelText.implicitWidth + 18, 300); height: 24; radius: svc.th.rad(12)
                 color: Qt.rgba(svc.th.glass.r, svc.th.glass.g, svc.th.glass.b, svc.ga(0.82))
-                border.width: 1; border.color: svc.th.line(0.18)
+                border.width: 1; border.color: svc.th.flat ? Host.Color.tooltip.border : svc.th.line(0.18)
                 opacity: chip.isHover ? 1 : 0
                 visible: opacity > 0.01
                 Behavior on opacity { NumberAnimation { duration: svc.hdur(svc.th.hoverMs) } }
@@ -245,9 +246,9 @@ Item {
             opacity: p
             scale: svc.th.chipSpawnScale + (1 - svc.th.chipSpawnScale) * p
             Rectangle {
-                anchors.fill: parent; radius: width / 2
-                color: Qt.rgba(svc.th.glass.r + 0.02, svc.th.glass.g + 0.02, svc.th.glass.b + 0.03, svc.ga(svc.th.chipAlpha))
-                border.width: 1; border.color: svc.th.line(0.22)
+                anchors.fill: parent; radius: svc.th.rad(width / 2)
+                color: svc.th.chipFill(false)
+                border.width: svc.th.flat ? 0 : 1; border.color: svc.th.line(0.22)
             }
             property var entry: { DesktopEntries.applications.values; return DesktopEntries.heuristicLookup(lc.cls) }
             Image {

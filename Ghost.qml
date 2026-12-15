@@ -6,7 +6,7 @@ Rectangle {
     required property var svc
     id: ghost
     visible: svc.dragging || svc.flying
-    width: svc.th.chipSize + 4; height: width; radius: width / 2
+    width: svc.th.chipSize + 4; height: width; radius: svc.th.rad(width / 2)
     x: svc.gx - width / 2; y: svc.gy - height / 2
     scale: svc.dragging ? 1.12 : (0.7 + 0.3 * svc.fadeGhost)
     opacity: svc.fadeGhost

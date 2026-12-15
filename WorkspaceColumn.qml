@@ -27,6 +27,35 @@ Item {
             SoftShadow { svc: column.svc; radius: svc.th.colRadius }
         }
     }
+    // Flat: one bordered panel behind each group. It spans the group's slots while they unfold, and the border lies outside them.
+    Repeater {
+        model: svc.th.flat && (svc.vK > 0.001 || svc.vert) ? svc.colGroups.length : 0
+        delegate: Rectangle {
+            required property int index
+            readonly property var span: {
+                const L = svc.colLay, from = (L.horizontal ? L.width : L.height) / 2     // the slots unfold from here
+                const g = svc.colGroups[index] || { first: 0, last: -1 }, s = { lo: from, hi: from, k: 0 }
+                for (let i = g.first; i <= g.last; i++) {
+                    const p = svc.petalProg(i, svc.clock), c = from + (L.offsets[i] + L.size / 2 - from) * Math.min(p, 1.1)
+                    if (i === g.first || c - L.size / 2 < s.lo) s.lo = c - L.size / 2
+                    if (i === g.first || c + L.size / 2 > s.hi) s.hi = c + L.size / 2
+                    s.k = Math.max(s.k, p)
+                }
+                return s
+            }
+            readonly property real w: svc.th.outlineW
+            x: svc.colLay.x - w + (svc.horiz ? span.lo : 0); width: (svc.horiz ? span.hi - span.lo : svc.colLay.size) + 2 * w
+            y: svc.colLay.y - w + (svc.horiz ? 0 : span.lo); height: (svc.horiz ? svc.colLay.size : span.hi - span.lo) + 2 * w
+            Behavior on x { enabled: svc.turning; NumberAnimation { duration: svc.dur(svc.th.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: svc.th.curve } }
+            Behavior on y { enabled: svc.turning; NumberAnimation { duration: svc.dur(svc.th.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: svc.th.curve } }
+            Behavior on width { enabled: svc.turning; NumberAnimation { duration: svc.dur(svc.th.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: svc.th.curve } }
+            Behavior on height { enabled: svc.turning; NumberAnimation { duration: svc.dur(svc.th.morphMs); easing.type: Easing.BezierSpline; easing.bezierCurve: svc.th.curve } }
+            radius: svc.th.colRadius > 0 ? svc.th.colRadius + w : 0
+            color: Qt.rgba(svc.th.glass.r, svc.th.glass.g, svc.th.glass.b, svc.ga(svc.th.glassEmpty))
+            border.width: w; border.color: svc.th.outline(0)
+            opacity: svc.openFade(span.k, 1.5) * svc.vK
+        }
+    }
     Repeater {
         model: svc.vK > 0.001 || svc.vert ? svc.itemCount : 0
         delegate: Item {
@@ -201,7 +230,7 @@ Item {
             Rectangle {
                 readonly property real inset: sl.hz ? svc.th.rowTickInset : svc.th.colTickInset
                 readonly property real across: (sl.lw ? inset : (sl.hz ? parent.height : parent.width) - inset) - svc.th.tickWidth / 2
-                width: sl.hz ? svc.th.tickLen : svc.th.tickWidth; height: sl.hz ? svc.th.tickWidth : svc.th.tickLen; radius: svc.th.tickWidth / 2
+                width: sl.hz ? svc.th.tickLen : svc.th.tickWidth; height: sl.hz ? svc.th.tickWidth : svc.th.tickLen; radius: svc.th.rad(svc.th.tickWidth / 2)
                 x: sl.hz ? (parent.width - width) / 2 : across
                 y: sl.hz ? across : (parent.height - height) / 2
                 color: Qt.rgba(svc.th.accent.r, svc.th.accent.g, svc.th.accent.b, svc.th.tickAlpha * sl.cur)
@@ -275,6 +304,7 @@ Item {
         x: Math.max(svc.usable.x0 + svc.th.edgeMargin, Math.min(svc.usable.x1 - svc.th.edgeMargin - width, svc.horiz ? wantX : svc.colLay.x + svc.colLay.width / 2 - width / 2))
         y: Math.max(svc.usable.y0 + svc.th.edgeMargin, Math.min(svc.usable.y1 - svc.th.edgeMargin - height, svc.horiz ? svc.colLay.y + svc.colLay.height / 2 - height / 2 : wantY))
         color: Qt.rgba(svc.th.glass.r, svc.th.glass.g, svc.th.glass.b, svc.ga(svc.th.glassOccupied))
+        border.width: svc.th.flat ? svc.th.outlineW : 0; border.color: svc.th.outline(0)
         opacity: capK * svc.vK * Math.max(0, Math.min(1, svc.clock / Math.max(1, svc.clockTotal)))
         visible: opacity > 0.004
         SoftShadow { svc: column.svc; radius: svc.th.captionRadius }

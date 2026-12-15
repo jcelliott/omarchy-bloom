@@ -106,9 +106,9 @@ Item {
     readonly property string settingsDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/bloom"
     readonly property string settingsPath: settingsDir + "/settings.json"
     property string layoutMode: "bloom"
-    // Theme setting: "omarchy" (default, matchTheme on) | "neutral"; settings.json key "theme"
+    // Theme setting: "omarchy" (default, matchTheme on) | "neutral" | "flat" (the Omarchy colours without the glass); settings.json key "theme"
     property string themeMode: "omarchy"
-    function validTheme(n) { return n === "neutral" || n === "omarchy" }
+    function validTheme(n) { return n === "neutral" || n === "omarchy" || n === "flat" }
     function setTheme(name) {
         if (!validTheme(name)) return false
         if (name !== themeMode) { themeMode = name; persistSettings() }
@@ -584,7 +584,7 @@ Item {
         let st = 0
         for (let i = 1; i <= L.count; i++) if (i === L.count || L.isBreak[i]) {
             const at = L.offsets[st], len = L.offsets[i - 1] + L.size - at
-            out.push(L.horizontal ? { x: L.x + at, y: L.y, w: len, h: L.size } : { x: L.x, y: L.y + at, w: L.size, h: len }); st = i
+            out.push(Object.assign({ first: st, last: i - 1 }, L.horizontal ? { x: L.x + at, y: L.y, w: len, h: L.size } : { x: L.x, y: L.y + at, w: L.size, h: len })); st = i
         }
         return out
     }
@@ -1269,7 +1269,7 @@ Item {
             if (isFinite(cx) && isFinite(cy)) root.toggleAt(cx, cy, screen, settings === "true", edge, Number(barSize))
         }
         function layout(name: string): string { return root.setLayout(name) ? root.layoutMode : "error: layout must be bloom, vertical or horizontal" }
-        function theme(name: string): string { return root.setTheme(name) ? root.themeMode : "error: theme must be neutral or omarchy" }
+        function theme(name: string): string { return root.setTheme(name) ? root.themeMode : "error: theme must be neutral, omarchy or flat" }
         function hints(state: string): string { return root.setHints(state === "on" ? true : state === "off" ? false : null) ? (root.hintsOn ? "on" : "off") : "error: hints must be on or off" }
         function pinned(value: string): string { return root.setPinned(value) ? String(root.pinnedSetting) : "error: pinned must be auto, 3, 5 or 10" }
         function gesture(name: string): string { const e = root.setGesture(name); return e ? "error: " + e : name }
@@ -1338,8 +1338,14 @@ Item {
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         WlrLayershell.namespace: "bloom-veil"
+        // Flat: the even dim Omarchy's menu puts behind itself
+        Rectangle {
+            anchors.fill: parent; visible: root.th.flat
+            color: Host.Color.menu.scrim
+            opacity: Math.max(0, Math.min(1, root.clock / (root.clockTotal * 0.85)))
+        }
         Shape {
-            anchors.fill: parent
+            anchors.fill: parent; visible: !root.th.flat
             opacity: Math.max(0, Math.min(1, root.clock / (root.clockTotal * 0.85)))
             ShapePath {
                 strokeWidth: -1

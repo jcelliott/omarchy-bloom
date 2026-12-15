@@ -15,9 +15,9 @@ Rectangle {
         : (svc.hy < svc.usable.y1 - 260 ? svc.hy + 230 : svc.hy - 230 - height)
     x: Math.max(svc.usable.x0 + 12, Math.min(svc.usable.x1 - width - 12, (anchored ? svc.vigX : (svc.usable.x0 + svc.usable.x1) / 2) - width / 2))
     y: Math.max(svc.usable.y0 + 12, Math.min(svc.usable.y1 - height - 12, wantY)) + (svc.toastShown ? 0 : 8)
-    width: toastLabel.implicitWidth + 28; height: 30; radius: 15
+    width: toastLabel.implicitWidth + 28; height: 30; radius: svc.th.rad(15)
     color: Qt.rgba(svc.th.glass.r, svc.th.glass.g, svc.th.glass.b, svc.ga(0.82))
-    border.width: 1; border.color: Qt.rgba(svc.th.accent.r, svc.th.accent.g, svc.th.accent.b, 0.8)
+    border.width: svc.th.outlineW; border.color: svc.th.flat ? svc.th.outline(0) : Qt.rgba(svc.th.accent.r, svc.th.accent.g, svc.th.accent.b, 0.8)
     opacity: svc.toastShown ? 1 : 0
     visible: opacity > 0.01
     Behavior on opacity { NumberAnimation { duration: svc.dur(140) } }

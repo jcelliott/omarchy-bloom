@@ -42,7 +42,7 @@ Rectangle {
     visible: svc.settingsK > 0.004
     opacity: svc.settingsK
     color: Qt.rgba(svc.th.glass.r + 0.02, svc.th.glass.g + 0.02, svc.th.glass.b + 0.03, svc.ga(svc.th.cardAlpha))
-    border.width: 1; border.color: svc.th.line(0.20)
+    border.width: svc.th.outlineW; border.color: svc.th.outline(0.20)
     transform: Scale {
         origin.x: card.org.x - card.x; origin.y: card.org.y - card.y
         xScale: svc.th.cardScale0 + (1 - svc.th.cardScale0) * svc.settingsK
@@ -64,7 +64,7 @@ Rectangle {
             model: {
                 const rows = [
                     { key: "layout", kind: "seg", label: "Layout", opts: [{ name: "bloom", label: "Bloom", w: 58 }, { name: "vertical", label: "Vertical", w: 65 }, { name: "horizontal", label: "Horizontal", w: 81 }] },
-                    { key: "theme", kind: "seg", label: "Theme", opts: [{ name: "neutral", label: "Neutral" }, { name: "omarchy", label: "Omarchy" }] },
+                    { key: "theme", kind: "seg", label: "Theme", opts: [{ name: "neutral", label: "Neutral" }, { name: "omarchy", label: "Omarchy" }, { name: "flat", label: "Flat" }] },
                     { key: "pinned", kind: "seg", label: "Pinned", opts: [{ name: "auto", label: "Auto" }, { name: "3", label: "3" }, { name: "5", label: "5" }, { name: "10", label: "10" }] },
                     { key: "trigger", kind: "head", label: "Trigger" }
                 ]
@@ -110,10 +110,10 @@ Rectangle {
                     visible: !setRow.head
                     anchors.verticalCenter: parent.verticalCenter
                     width: setRow.full ? svc.th.segW * 2 + 4 + labelMetrics.width + 14 : svc.th.segW * 2 + 4; height: setRow.full ? svc.th.cardRow : 24
-                    Rectangle { visible: setRow.seg; anchors.fill: parent; radius: 8; color: Qt.rgba(0, 0, 0, svc.th.troughAlpha) }
+                    Rectangle { visible: setRow.seg; anchors.fill: parent; radius: svc.th.rad(8); color: Qt.rgba(0, 0, 0, svc.th.troughAlpha) }
                     Rectangle {
                         visible: setRow.seg
-                        y: 2; height: parent.height - 4; width: setRow.seg ? setRow.segWd(setRow.curIdx) : 0; radius: 6
+                        y: 2; height: parent.height - 4; width: setRow.seg ? setRow.segWd(setRow.curIdx) : 0; radius: svc.th.rad(6)
                         x: 2 + (setRow.seg ? setRow.segX(setRow.curIdx) : 0)
                         color: Qt.rgba(1, 1, 1, svc.th.pillAlpha)
                         Behavior on x { NumberAnimation { duration: svc.dur(svc.th.segMs); easing.type: Easing.BezierSpline; easing.bezierCurve: svc.th.curve } }
@@ -170,9 +170,9 @@ Rectangle {
                         id: setBtn
                         visible: setRow.modelData.kind === "setup"
                         anchors.right: parent.right; width: 48; height: 24; y: 2
-                        Rectangle { anchors.fill: parent; radius: 8; color: Qt.rgba(0, 0, 0, svc.th.troughAlpha) }
+                        Rectangle { anchors.fill: parent; radius: svc.th.rad(8); color: Qt.rgba(0, 0, 0, svc.th.troughAlpha) }
                         Rectangle {
-                            x: 2; y: 2; width: parent.width - 4; height: parent.height - 4; radius: 6
+                            x: 2; y: 2; width: parent.width - 4; height: parent.height - 4; radius: svc.th.rad(6)
                             color: Qt.rgba(1, 1, 1, setMouse.pressed ? svc.th.pillAlpha * 1.6 : setMouse.containsMouse ? svc.th.pillAlpha * 1.25 : svc.th.pillAlpha)
                             Behavior on color { ColorAnimation { duration: svc.dur(120) } }
                         }

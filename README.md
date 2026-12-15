@@ -59,7 +59,7 @@ grep -n -i bloom ~/.config/hypr/*.lua
 
 ### Settings
 
-The card has **Look** rows for Layout (Bloom / Vertical / Horizontal), Theme (Neutral / Omarchy), and Pinned (Auto / 3 / 5 / 10). **Trigger** has Gesture (Off / 3↑ / 4↑, shown when a touchpad is detected) and Mouse (Off / Super+Mid / Super+Alt+Mid), plus setup or duplicate warnings where applicable. Hints are controlled through IPC, not a card row.
+The card has **Look** rows for Layout (Bloom / Vertical / Horizontal), Theme (Neutral / Omarchy / Flat), and Pinned (Auto / 3 / 5 / 10). **Trigger** has Gesture (Off / 3↑ / 4↑, shown when a touchpad is detected) and Mouse (Off / Super+Mid / Super+Alt+Mid), plus setup or duplicate warnings where applicable. Hints are controlled through IPC, not a card row.
 
 Vertical is a column of workspace slots and Horizontal a row, in the same order as the Omarchy bar. Both open centred on the cursor, with the window chips and the Settings card on the side facing the screen centre.
 
@@ -130,7 +130,7 @@ Run as `omarchy-shell io.github.chrisdavila7.bloom <function> [arg]`.
 | `toggle` | none | Open or close Bloom. |
 | `toggleAt` | `x y screen settings edge barSize` | Toggle at global logical coordinates on the named screen; `settings` is `true` or `false`; `edge` and `barSize` ensure clearance (used by the bar widget). |
 | `layout` | `bloom`, `vertical` or `horizontal` | Set the layout; returns the new value, or an error string. |
-| `theme` | `neutral` or `omarchy` | Set the theme; returns the new value, or an error string. |
+| `theme` | `neutral`, `omarchy` or `flat` | Set the theme; returns the new value, or an error string. |
 | `hints` | `on` or `off` | Turn the first-run hints on (resets all learned actions and hint counts) or off; returns the new value, or an error string. |
 | `pinned` | `auto`, `3`, `5` or `10` | Set the pinned workspace count; returns the new value, or an error string. |
 | `status` | none | JSON: `pinned`, `pinnedCount` (resolved), `pinnedSource` (`setting`, `bar` or `default`), `barWorkspaces` (count read from the bar entry, or null), `support` (`ok`, `unsupported`, `unknown`, `pending`), `supportReason`, `unsupportedNoticeFor`, `version`, `open`, `shown`, `pending`, `layout`, `theme`, `hints`, `hintOpens` (legacy open counter), `learned`, `hintShows`, `ipcTriggerSeen`, `gesture`, `mouse`, `gestureSaved`, `mouseSaved`, `triggersFile`, `triggerState`, `triggerManual`, `triggerApplying`, `triggerStatus`, `touchpad` (true/false/null), `triggerDetection` (last bind evidence or null), `reducedMotion`, `hypr` (the resolved Hyprland look, see **Follows your Hyprland look**). |
@@ -155,11 +155,13 @@ Bloom keeps its own shapes and unfold choreography but takes its feel from your 
 
 With the **Omarchy** theme setting (the default), Bloom uses the current theme's own colours: `background` for the glass, `foreground` for text and icons, `accent` for the current workspace. A theme's colours are not chosen for translucent glass, so its fills are denser than Neutral's (`+30%` of the missing alpha), which keeps the wallpaper from washing out the text. Across the themes shipped in `/usr/share/omarchy/themes`, text on the glass is at least 3.4:1 over a black or white wallpaper and 5:1 over mid-grey (`tests/test_light.js`). **Neutral** is always the same grey smoked glass.
 
+**Flat** uses the same theme colours without the glass, drawn like Omarchy's own popups: opaque fills (apart from `active_opacity`) with no gradients, highlights or seams, the theme's `popups` border around every surface (a gradient border uses its first colour), and corners no rounder than `decoration:rounding`, so they are square when your windows are. Hovered items change colour instead of growing. Behind it the screen dims evenly by the theme's `menu.scrim`, as it does behind Omarchy's menu.
+
 On a light theme the seams are lighter, hover darkens the glass instead of lightening it, and the rim catch and borders are dark hairlines. The accent is also darkened (same hue, saturation capped at 0.65, lightness lowered until it reaches 4.5:1 against a reference light glass, floor 0.18), because many light themes have an accent too pale for a thin tick. The same accent drives the bar icon's current-workspace dot and the toast. Everything crossfades on a theme switch.
 
 Light or dark comes from the `mode = "light"|"dark"` line of the current theme's `colors.toml` (`Host.Color.currentThemePath`); without it, from the luminance of the host background (> 0.4 is light). Bloom does not switch your theme or read other plugins' files.
 
-Not followed, on purpose: rounding, gaps and borders (Bloom's own geometry stays), `inactive_opacity`, and the other blur and shadow options. If `hyprctl` fails, Bloom uses its own look (scale 1, `easeOutQuint`, no opacity change, strong blur, no shadow). The blur layer rule for `^bloom$` cannot be queried; Bloom assumes the one in **Blur rules (optional)**.
+Not followed, on purpose: rounding (except by the Flat theme setting), gaps and borders (Bloom's own geometry stays), `inactive_opacity`, and the other blur and shadow options. If `hyprctl` fails, Bloom uses its own look (scale 1, `easeOutQuint`, no opacity change, strong blur, no shadow). The blur layer rule for `^bloom$` cannot be queried; Bloom assumes the one in **Blur rules (optional)**.
 
 ### Reduced motion
 

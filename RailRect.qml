@@ -42,10 +42,10 @@ Repeater {
         visible: !!last && pp > 0.004
         x: Math.min(cxa, cxb); width: Math.abs(cxb - cxa)
         y: cy - hh / 2; height: hh
-        radius: hh / 2
+        radius: svc.th.rad(hh / 2)
         opacity: pp * rowK
         color: rr.th ? Qt.rgba(rr.th.glass.r, rr.th.glass.g, rr.th.glass.b, svc.ga(0.66)) : "transparent"
-        border.width: 1; border.color: svc.th.line(0.20)
+        border.width: svc.th.outlineW; border.color: svc.th.outline(0.20)
     }
 }
 }

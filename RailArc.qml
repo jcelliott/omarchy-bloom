@@ -39,20 +39,25 @@ Repeater {
         readonly property real cr: ra.spawnR + (rr - ra.spawnR) * pp
         readonly property real c0: ra.spawnA + G.wrap(a0 - ra.spawnA) * pp
         readonly property real c1: ra.spawnA + G.wrap(a1 - ra.spawnA) * pp
+        // round caps reach half a band past the outer chips' centres; square ones do not, so the arc itself does
+        readonly property bool square: !!ra.th && ra.th.flat && ra.th.rad(1) < 1
+        readonly property int cap: square ? ShapePath.FlatCap : ShapePath.RoundCap
+        readonly property real end: square ? ra.th.railWidth / 2 * sc / Math.max(cr, 1) : 0.02
+        readonly property real endW: square ? ra.th.outlineW * sc / Math.max(cr, 1) : 0
         visible: !!last && pp > 0.004
         x: -b; y: -b; width: b * 2; height: b * 2
         preferredRendererType: Shape.CurveRenderer
         opacity: pp * rowK
         ShapePath {
-            strokeWidth: ra.th ? (ra.th.railWidth + 2) * rs.sc : 0; strokeColor: svc.th.line(0.20)
-            fillColor: "transparent"; capStyle: ShapePath.RoundCap
-            PathSvg { path: rs.last ? G.arcPath(rs.b, rs.b, rs.cr, rs.c0 - 0.02, rs.c1 + 0.02) : "" }
+            strokeWidth: ra.th ? (ra.th.railWidth + 2 * ra.th.outlineW) * rs.sc : 0; strokeColor: svc.th.outline(0.20)
+            fillColor: "transparent"; capStyle: rs.cap
+            PathSvg { path: rs.last ? G.arcPath(rs.b, rs.b, rs.cr, rs.c0 - rs.end - rs.endW, rs.c1 + rs.end + rs.endW) : "" }
         }
         ShapePath {
             strokeWidth: ra.th ? ra.th.railWidth * rs.sc : 0
             strokeColor: ra.th ? Qt.rgba(ra.th.glass.r, ra.th.glass.g, ra.th.glass.b, svc.ga(0.66)) : "transparent"
-            fillColor: "transparent"; capStyle: ShapePath.RoundCap
-            PathSvg { path: rs.last ? G.arcPath(rs.b, rs.b, rs.cr, rs.c0 - 0.02, rs.c1 + 0.02) : "" }
+            fillColor: "transparent"; capStyle: rs.cap
+            PathSvg { path: rs.last ? G.arcPath(rs.b, rs.b, rs.cr, rs.c0 - rs.end, rs.c1 + rs.end) : "" }
         }
     }
 }
