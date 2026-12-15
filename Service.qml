@@ -1338,11 +1338,11 @@ Item {
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         WlrLayershell.namespace: "bloom-veil"
-        // Flat: the even dim Omarchy's menu puts behind itself
+        // Flat: an even dim, half as strong as the one behind Omarchy's menu since Bloom is only open briefly
         Rectangle {
             anchors.fill: parent; visible: root.th.flat
             color: Host.Color.menu.scrim
-            opacity: Math.max(0, Math.min(1, root.clock / (root.clockTotal * 0.85)))
+            opacity: 0.5 * Math.max(0, Math.min(1, root.clock / (root.clockTotal * 0.85)))
         }
         Shape {
             anchors.fill: parent; visible: !root.th.flat
