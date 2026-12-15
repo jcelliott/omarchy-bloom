@@ -1,6 +1,6 @@
 .pragma library
 // Light Omarchy themes: pure helpers (no QML types, node-testable). A light theme gets light frosted glass with dark text, icons,
-// pips and seams; dark themes never go through any of this (lk === 0 keeps every colour bit-identical).
+// pips and seams; dark themes never go through any of this (lk === 0).
 
 // Is the host theme light? colors.toml's `mode = "light"|"dark"` wins; without it the background's relative luminance decides.
 function parseMode(text) {

@@ -60,7 +60,7 @@ Item {
     Behavior on fillOpacity { NumberAnimation { duration: root.dur(200); easing.type: Easing.BezierSpline; easing.bezierCurve: root.th.curve } }
     Behavior on fillBlur { NumberAnimation { duration: root.dur(200); easing.type: Easing.BezierSpline; easing.bezierCurve: root.th.curve } }
     // glass fill alpha for a Bloom base alpha: blur density, then active_opacity, never under the blur threshold (HyprLook.fill)
-    function ga(base) { return HL.fill({ opacity: fillOpacity, blurStrength: fillBlur }, base + (1 - base) * 0.3 * th.lk) }   // light glass is denser: it has no darkness to hide the wallpaper
+    function ga(base) { return HL.fill({ opacity: fillOpacity, blurStrength: fillBlur }, base + (1 - base) * th.glassDensity) }
     // same without the blur-density boost (the seams: near-black hairlines that must stay hairlines)
     function gs(base) { return HL.fill({ opacity: fillOpacity, blurStrength: fillBlur }, base, true) }
     Process {

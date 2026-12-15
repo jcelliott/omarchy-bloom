@@ -99,7 +99,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 topLeftRadius: sl.rTop; topRightRadius: sl.rTR; bottomLeftRadius: sl.rBL; bottomRightRadius: sl.rBot
-                color: Qt.rgba(svc.th.glass.r + svc.th.hoverLift * sl.hov - svc.th.emptyShade * sl.emp, svc.th.glass.g + svc.th.hoverLift * 1.1 * sl.hov - svc.th.emptyShade * sl.emp, svc.th.glass.b + svc.th.hoverLift * 1.3 * sl.hov - svc.th.emptyShade * sl.emp, svc.ga(sl.fillA))
+                color: Qt.rgba(svc.th.glass.r + svc.th.hoverLift * sl.hov - svc.th.emptyShade * sl.emp, svc.th.glass.g + svc.th.hoverLiftG * sl.hov - svc.th.emptyShade * sl.emp, svc.th.glass.b + svc.th.hoverLiftB * sl.hov - svc.th.emptyShade * sl.emp, svc.ga(sl.fillA))
             }
             // accent wash while a window is dragged over this slot
             Rectangle {

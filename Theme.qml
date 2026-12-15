@@ -33,9 +33,8 @@ QtObject {
     // Quiet frosted glass: the user's compositor blur is weak, so the fill itself must mute the backdrop. A mid-gray a touch
     // lighter than the petal glass (#343434 @ 0.50-0.66), alpha 0.54 at the centre rising to 0.64 at the rim (denser toward
     // the rim, so the middle stays airy and the edge reads as glass, not a hole). Always above the blur ignore_alpha (0.2).
-    readonly property color wellFillDark: "#484848"
-    readonly property color wellFillLight: "#c6cad0"
-    readonly property color wellFillColor: mixc(wellFillDark, wellFillLight, lk)
+    // Omarchy theme setting: the same step away from the petal glass, taken toward the theme's text colour.
+    readonly property color wellFillColor: matchTheme ? mixc(glass, text, 0.11 + 0.07 * lk) : "#484848"
     readonly property real wellFillAlpha: 0.54     // alpha at the centre
     readonly property real wellFillRimAlpha: 0.64  // alpha at the rim
     // glass seams: the hairline gaps (2 px) are filled with this near-black so they are blurred (alpha > ignore_alpha) and
@@ -59,20 +58,19 @@ QtObject {
     readonly property real boundary: 300       // half-size of per-petal shape canvas
     readonly property int dragThreshold: 6
     readonly property real ghostLift: 46
-    // Colours. matchTheme: true = accent is the live Omarchy accent (Host.Color.accent) lifted to
-    // HSL lightness >= 0.62, saturation <= 0.65 for legibility, and the glass base blends 10% of it;
-    // false = neutral accent #e4e8ed and plain #343434 glass.
+    // Colours. matchTheme: true = the live Omarchy theme: glass is its background, text its foreground, accent its accent
+    // (darkened on a light theme, see themeAccentLight); false = neutral accent #e4e8ed, text #e4e8ed and plain #343434 glass.
     // Driven by the Theme setting (svc.themeMode); this is the default used before settings load.
     readonly property bool matchTheme: svc.themeMode === "omarchy"
     readonly property color themeAccent: Host.Color.accent || "#7daea3"
-    readonly property color themeAccentLegible: Qt.hsla(Math.max(0, themeAccent.hslHue), Math.min(themeAccent.hslSaturation, 0.65), Math.max(themeAccent.hslLightness, 0.62), 1)
     readonly property color neutralAccent: "#e4e8ed"
     // accent + glass crossfade when the Theme setting flips
     property color accent: matchTheme ? themeAccentShown : neutralAccent
     Behavior on accent { ColorAnimation { duration: svc.dur(theme.themeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: theme.curve } }
-    // ---- light Omarchy themes (Light.js): lk 0 = dark (every colour exactly as before), 1 = light frosted glass with dark
-    // ink; eased like the accent so a theme switch crossfades. Only the Omarchy theme setting follows the host; Neutral stays smoked glass.
+    // ---- light Omarchy themes (Light.js): lk 0 = dark glass, 1 = light frosted glass with dark
+    // lines; eased like the accent so a theme switch crossfades. Only the Omarchy theme setting follows the host; Neutral stays smoked glass.
     readonly property color hostBg: Host.Color.background || "#101315"
+    readonly property color hostFg: Host.Color.foreground || "#cacccc"
     readonly property bool hostLight: LT.isLight(svc.hostMode, hostBg.r, hostBg.g, hostBg.b)
     readonly property bool lightOn: matchTheme && hostLight
     property real lk: lightOn ? 1 : 0
@@ -83,21 +81,16 @@ QtObject {
     function rim(a) { return Qt.rgba(1 - 0.9 * lk, 1 - 0.9 * lk, 1 - 0.9 * lk, a * (1 - 0.35 * lk)) }
     function shadeT(a) { return Qt.rgba(lk, lk, lk, a * (1 - 0.4 * lk)) }   // text drop shadow: black on dark glass, white halo on light glass
     readonly property real troughAlpha: 0.22 - 0.14 * lk
-    readonly property color textDark: "#e4e8ed"
-    readonly property color textLight: "#1c2026"
-    readonly property color text: mixc(textDark, textLight, lk)
+    property color text: matchTheme ? hostFg : "#e4e8ed"
+    Behavior on text { ColorAnimation { duration: svc.dur(theme.themeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: theme.curve } }
     // accent for light glass: same hue, darkened until it reaches 4.5:1 against the lightest-case glass (Light.js accentOnLight)
     readonly property color themeAccentLight: { const m = LT.accentOnLight(themeAccent.hslHue, themeAccent.hslSaturation, themeAccent.hslLightness, 0.60, 4.5); return Qt.rgba(m[0], m[1], m[2], 1) }
-    readonly property color themeAccentShown: mixc(themeAccentLegible, themeAccentLight, lk)
-    // smoked-glass base: dark enough to read as glass, light enough to stay legible in both themes
-    readonly property color glassDark: "#343434"
-    readonly property color glassLight: "#eceef1"
-    readonly property color glassBase: mixc(glassDark, glassLight, lk)
-    readonly property real glassTintMix: 0.10
-    property color glass: matchTheme
-        ? Qt.rgba(glassBase.r + (themeAccentShown.r - glassBase.r) * glassTintMix, glassBase.g + (themeAccentShown.g - glassBase.g) * glassTintMix, glassBase.b + (themeAccentShown.b - glassBase.b) * glassTintMix, 1)
-        : glassBase
+    readonly property color themeAccentShown: mixc(themeAccent, themeAccentLight, lk)
+    property color glass: matchTheme ? hostBg : "#343434"
     Behavior on glass { ColorAnimation { duration: svc.dur(theme.themeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: theme.curve } }
+    // the theme's colours are not chosen for glass: its fills are denser, so the wallpaper takes less contrast from its text
+    property real glassDensity: matchTheme ? 0.3 : 0
+    Behavior on glassDensity { NumberAnimation { duration: svc.dur(theme.themeMs); easing.type: Easing.BezierSpline; easing.bezierCurve: theme.curve } }
     readonly property int themeMs: 180         // Theme setting colour crossfade, OutCubic
     readonly property color errorText: "#e08a84"   // error red (reserved; no error toast yet)
     readonly property real glassOccupied: 0.66
@@ -145,6 +138,8 @@ QtObject {
     readonly property int settingsGlyphPx: 17     // bloom Settings petal glyph
     readonly property real gearFallbackScale: 1.7 // the plain U+2699 gear is ~60% of the cog's visual size
     readonly property real hoverLift: 0.11 * (1 - 2.2 * lk)  // lightening of the glass tint on hover (a darkening on light glass)
+    readonly property real hoverLiftG: hoverLift * (matchTheme ? 1 : 1.1)   // the neutral glass lifts slightly cool; a theme's keeps its own hue
+    readonly property real hoverLiftB: hoverLift * (matchTheme ? 1 : 1.3)
     // hover = rim catch: white light on the outer edge, centred on the pointer angle
     readonly property real rimCatchWidth: 2.4   // px, thickness of the lit arc
     readonly property real rimCatchInset: 0.6   // px, gap between the lit arc and the outer edge
