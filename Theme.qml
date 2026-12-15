@@ -52,7 +52,7 @@ QtObject {
     readonly property real chipMaxSpanDeg: 150 // widest fan of one arc; more chips overflow onto the next arc outward
     readonly property real chipRowStep: 44     // radial step of overflow arcs
     readonly property real railWidth: chipSize + 6 // curved glass band thickness
-    readonly property real driftMax: reduced ? 0 : 3
+    readonly property real driftMax: reduced || !svc.driftOn ? 0 : 3
     readonly property real driftGain: 0.04
     readonly property real driftSpring: 0.4    // heavy, slow follow
     readonly property real driftDamping: 0.4

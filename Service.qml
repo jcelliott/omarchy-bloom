@@ -150,6 +150,13 @@ Item {
         rimY = py
         morphAnim.stop(); morphAnim.from = vK; morphAnim.to = vert ? 1 : 0; morphAnim.start()
     }
+    // Pointer drift: an open switcher follows the pointer by up to th.driftMax px; settings.json key "drift"
+    property bool driftOn: true
+    function setDrift(on) {
+        if (on !== true && on !== false) return false
+        if (on !== driftOn) { driftOn = on; persistSettings() }
+        return true
+    }
     property bool hintsOn: true
     property int hintOpens: 0 // retained for compatibility
     property var learned: OB.progress(null, false, false)
@@ -260,7 +267,7 @@ Item {
     function persistSettings() { settingsTimer.restart() }
     Timer { id: settingsTimer; interval: th.settingsDebounceMs; onTriggered: root.writeSettings() }
     function writeSettings() {
-        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$3.tmp" && mv "$3.tmp" "$3"', "sh", settingsDir, JSON.stringify({ layout: layoutMode, theme: themeMode, hints: hintsOn, hintOpens: hintOpens, learned: learned, hintShows: hintShows, ipcTriggerSeen: ipcTriggerSeen, pinned: pinnedSetting, gesture: gestureSetting || null, mouse: mouseSetting || null, unsupportedNoticeFor: unsupportedNoticeFor }), settingsPath])
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$3.tmp" && mv "$3.tmp" "$3"', "sh", settingsDir, JSON.stringify({ layout: layoutMode, theme: themeMode, drift: driftOn, hints: hintsOn, hintOpens: hintOpens, learned: learned, hintShows: hintShows, ipcTriggerSeen: ipcTriggerSeen, pinned: pinnedSetting, gesture: gestureSetting || null, mouse: mouseSetting || null, unsupportedNoticeFor: unsupportedNoticeFor }), settingsPath])
     }
     FileView {
         id: settingsFile
@@ -280,6 +287,7 @@ Item {
                 const gv = TR.validGesture(o.gesture); root.gestureSetting = gv === null ? "" : gv
                 const mv = TR.validMouse(o.mouse); root.mouseSetting = mv === null ? "" : mv
                 root.unsupportedNoticeFor = typeof o.unsupportedNoticeFor === "string" ? o.unsupportedNoticeFor : ""
+                if (typeof o.drift === "boolean") root.driftOn = o.drift
                 if (typeof o.hints === "boolean") root.hintsOn = o.hints
                 if (Number.isInteger(o.hintOpens) && o.hintOpens >= 0) root.hintOpens = o.hintOpens
             } catch (e) { console.warn("Bloom: settings.json: " + e) }
@@ -1260,12 +1268,13 @@ Item {
         }
         function layout(name: string): string { return root.setLayout(name) ? root.layoutMode : "error: layout must be bloom or vertical" }
         function theme(name: string): string { return root.setTheme(name) ? root.themeMode : "error: theme must be neutral or omarchy" }
+        function drift(state: string): string { return root.setDrift(state === "on" ? true : state === "off" ? false : null) ? (root.driftOn ? "on" : "off") : "error: drift must be on or off" }
         function hints(state: string): string { return root.setHints(state === "on" ? true : state === "off" ? false : null) ? (root.hintsOn ? "on" : "off") : "error: hints must be on or off" }
         function pinned(value: string): string { return root.setPinned(value) ? String(root.pinnedSetting) : "error: pinned must be auto, 3, 5 or 10" }
         function gesture(name: string): string { const e = root.setGesture(name); return e ? "error: " + e : name }
         function mouse(name: string): string { const e = root.setMouse(name); return e ? "error: " + e : name }
         function reloadLook(): string { root.reloadLook(); return "ok" }
-        function status(): string { return JSON.stringify({pinned: root.pinnedSetting, pinnedCount: root.pinnedCount, pinnedSource: root.pinnedSource, barWorkspaces: root.barWsCount, support: root.supportState, supportReason: root.supportReason, unsupportedNoticeFor: root.unsupportedNoticeFor, version: root.bloomVersion, open: root.shown && root.active, shown: root.shown, pending: root.pending, layout: root.layoutMode, theme: root.themeMode, hints: root.hintsOn, hintOpens: root.hintOpens, learned: root.learned, hintShows: root.hintShows, gesture: root.gestureShown, mouse: root.mouseShown, gestureSaved: root.gestureSetting || null, mouseSaved: root.mouseSetting || null, triggersFile: root.triggersFile, triggerState: root.triggerState, triggerManual: root.triggerManual, triggerApplying: root.applying, ipcTriggerSeen: root.ipcTriggerSeen, triggerStatus: root.triggerStatus, touchpad: root.detectedTouchpad, triggerDetection: root.detectedBinds, reducedMotion: root.th.reduced, hypr: Object.assign({loaded: root.hyprRaw !== null}, HL.summary(root.look))}) }
+        function status(): string { return JSON.stringify({pinned: root.pinnedSetting, pinnedCount: root.pinnedCount, pinnedSource: root.pinnedSource, barWorkspaces: root.barWsCount, support: root.supportState, supportReason: root.supportReason, unsupportedNoticeFor: root.unsupportedNoticeFor, version: root.bloomVersion, open: root.shown && root.active, shown: root.shown, pending: root.pending, layout: root.layoutMode, theme: root.themeMode, drift: root.driftOn, hints: root.hintsOn, hintOpens: root.hintOpens, learned: root.learned, hintShows: root.hintShows, gesture: root.gestureShown, mouse: root.mouseShown, gestureSaved: root.gestureSetting || null, mouseSaved: root.mouseSetting || null, triggersFile: root.triggersFile, triggerState: root.triggerState, triggerManual: root.triggerManual, triggerApplying: root.applying, ipcTriggerSeen: root.ipcTriggerSeen, triggerStatus: root.triggerStatus, touchpad: root.detectedTouchpad, triggerDetection: root.detectedBinds, reducedMotion: root.th.reduced, hypr: Object.assign({loaded: root.hyprRaw !== null}, HL.summary(root.look))}) }
     }
     Process {
         id: cursorProc

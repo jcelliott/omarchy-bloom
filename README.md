@@ -59,20 +59,22 @@ grep -n -i bloom ~/.config/hypr/*.lua
 
 ### Settings
 
-The card has **Look** rows for Layout (Bloom / Vertical), Theme (Neutral / Omarchy), and Pinned (Auto / 3 / 5 / 10). **Trigger** has Gesture (Off / 3↑ / 4↑, shown when a touchpad is detected) and Mouse (Off / Super+Mid / Super+Alt+Mid), plus setup or duplicate warnings where applicable. Hints are controlled through IPC, not a card row.
+The card has **Look** rows for Layout (Bloom / Vertical), Theme (Neutral / Omarchy), and Pinned (Auto / 3 / 5 / 10). **Trigger** has Gesture (Off / 3↑ / 4↑, shown when a touchpad is detected) and Mouse (Off / Super+Mid / Super+Alt+Mid), plus setup or duplicate warnings where applicable. Hints and drift are controlled through IPC, not a card row.
+
+While open, Bloom drifts up to 3 px with the pointer. `drift off` over IPC keeps it still.
 
 Pinned Auto follows the Omarchy bar's Workspaces widget, currently five; occupied or current workspaces beyond the pinned count are added. Workspaces assigned to other monitors are omitted.
 
 Stored in `~/.local/state/bloom/settings.json`:
 
 ```json
-{ "layout": "bloom", "theme": "omarchy", "hints": true, "hintOpens": 0,
+{ "layout": "bloom", "theme": "omarchy", "drift": true, "hints": true, "hintOpens": 0,
   "learned": { "switch": false, "move": false, "place": false, "well": false },
   "hintShows": { "switch": 0, "move": 0, "place": 0, "well": 0 }, "ipcTriggerSeen": false,
   "pinned": "auto", "gesture": null, "mouse": null, "unsupportedNoticeFor": "" }
 ```
 
-Each key and each action entry is validated independently. Layout defaults to `bloom`, theme to `omarchy`, hints to true. Only a missing settings file starts fresh onboarding. Existing files (including malformed JSON) default missing/invalid learned entries to true and counts to eight; explicit valid progress is preserved. Fresh installs start false/zero. `ipcTriggerSeen` defaults false and is set by `toggle` IPC. `gesture` (`off`, `3up`, `4up`) and `mouse` (`off`, `super-middle`, `super-alt-middle`) are `null` until you pick something; when unset, Settings shows what your own `bindings.lua` provides; `pinned` (`auto`, 3, 5 or 10; default `auto`) and `unsupportedNoticeFor` (the Bloom version the unsupported-setup notification was shown for; default empty) are validated independently.
+Each key and each action entry is validated independently. Layout defaults to `bloom`, theme to `omarchy`, drift and hints to true. Only a missing settings file starts fresh onboarding. Existing files (including malformed JSON) default missing/invalid learned entries to true and counts to eight; explicit valid progress is preserved. Fresh installs start false/zero. `ipcTriggerSeen` defaults false and is set by `toggle` IPC. `gesture` (`off`, `3up`, `4up`) and `mouse` (`off`, `super-middle`, `super-alt-middle`) are `null` until you pick something; when unset, Settings shows what your own `bindings.lua` provides; `pinned` (`auto`, 3, 5 or 10; default `auto`) and `unsupportedNoticeFor` (the Bloom version the unsupported-setup notification was shown for; default empty) are validated independently.
 
 Hints retire as you learn each action: at rest **Hover to peek / Click to switch** until you click-switch; over a workspace that has windows **Drag a window / to move it** until a completed drag-move; while you are dragging and the pointer is over a workspace whose windows accept side-by-side placement (not yet over a window) a secondary line **or on a window** under `Move to <n>` (or `Cancel`) until one placement succeeds (once over a window the well shows the real `Place left` / `Place right`); and, after switching is learned, at radial rest **Centre / new workspace** until the well was used. Each hint counts at most once per open and stops after eight such opens. An existing settings file without the new keys counts as everything learned; a missing file starts unlearned. `hints on` resets all progress; Off hides hints. `hintOpens` remains a compatibility counter.
 
@@ -129,9 +131,10 @@ Run as `omarchy-shell io.github.chrisdavila7.bloom <function> [arg]`.
 | `toggleAt` | `x y screen settings edge barSize` | Toggle at global logical coordinates on the named screen; `settings` is `true` or `false`; `edge` and `barSize` ensure clearance (used by the bar widget). |
 | `layout` | `bloom` or `vertical` | Set the layout; returns the new value, or an error string. |
 | `theme` | `neutral` or `omarchy` | Set the theme; returns the new value, or an error string. |
+| `drift` | `on` or `off` | Let an open Bloom drift with the pointer, or keep it still; returns the new value, or an error string. |
 | `hints` | `on` or `off` | Turn the first-run hints on (resets all learned actions and hint counts) or off; returns the new value, or an error string. |
 | `pinned` | `auto`, `3`, `5` or `10` | Set the pinned workspace count; returns the new value, or an error string. |
-| `status` | none | JSON: `pinned`, `pinnedCount` (resolved), `pinnedSource` (`setting`, `bar` or `default`), `barWorkspaces` (count read from the bar entry, or null), `support` (`ok`, `unsupported`, `unknown`, `pending`), `supportReason`, `unsupportedNoticeFor`, `version`, `open`, `shown`, `pending`, `layout`, `theme`, `hints`, `hintOpens` (legacy open counter), `learned`, `hintShows`, `ipcTriggerSeen`, `gesture`, `mouse`, `gestureSaved`, `mouseSaved`, `triggersFile`, `triggerState`, `triggerManual`, `triggerApplying`, `triggerStatus`, `touchpad` (true/false/null), `triggerDetection` (last bind evidence or null), `reducedMotion`, `hypr` (the resolved Hyprland look, see **Follows your Hyprland look**). |
+| `status` | none | JSON: `pinned`, `pinnedCount` (resolved), `pinnedSource` (`setting`, `bar` or `default`), `barWorkspaces` (count read from the bar entry, or null), `support` (`ok`, `unsupported`, `unknown`, `pending`), `supportReason`, `unsupportedNoticeFor`, `version`, `open`, `shown`, `pending`, `layout`, `theme`, `drift`, `hints`, `hintOpens` (legacy open counter), `learned`, `hintShows`, `ipcTriggerSeen`, `gesture`, `mouse`, `gestureSaved`, `mouseSaved`, `triggersFile`, `triggerState`, `triggerManual`, `triggerApplying`, `triggerStatus`, `touchpad` (true/false/null), `triggerDetection` (last bind evidence or null), `reducedMotion`, `hypr` (the resolved Hyprland look, see **Follows your Hyprland look**). |
 | `gesture` | `off`, `3up` or `4up` | Choose the touchpad gesture (needs the include line; applied live where safe). Returns the name, or `error: <reason>`. |
 | `mouse` | `off`, `super-middle` or `super-alt-middle` | Choose the mouse shortcut. Same rules. |
 | `reloadLook` | none | Re-read Hyprland's look now (it is read at start, after every config reload and in the background after each open; a live `hyprctl eval` sends no reload event). Returns `ok`. |
@@ -159,7 +162,7 @@ Not followed, on purpose: rounding, gaps and borders (Bloom's own geometry stays
 
 ### Reduced motion
 
-Bloom follows Omarchy's own switch (`omarchy toggle animations off`, i.e. Hyprland animations disabled; the shell exposes it as `Style.reduceMotion`) and Hyprland's own animation settings (`animations:enabled`, the `layers` leaf for chips and the card, `layersIn` for the open, `layersOut` for the close). When one is on, every animation duration is 0, there is no unfold stagger, overshoot, or pointer drift, and opening or closing is a single 80 ms fade (the open and the close are decided separately: only a disabled `layersIn` fades the open, only a disabled `layersOut` the close). Chips, bands and the settings card fade for 90 ms instead of popping. `status` reports it as `reducedMotion`. There is no Bloom-specific setting.
+Bloom follows Omarchy's own switch (`omarchy toggle animations off`, i.e. Hyprland animations disabled; the shell exposes it as `Style.reduceMotion`) and Hyprland's own animation settings (`animations:enabled`, the `layers` leaf for chips and the card, `layersIn` for the open, `layersOut` for the close). When one is on, every animation duration is 0, there is no unfold stagger, overshoot, or pointer drift, and opening or closing is a single 80 ms fade (the open and the close are decided separately: only a disabled `layersIn` fades the open, only a disabled `layersOut` the close). Chips, bands and the settings card fade for 90 ms instead of popping. `status` reports it as `reducedMotion`. There is no Bloom-specific setting for this; `drift off` stops only the pointer drift.
 
 ### Multi-monitor
 
